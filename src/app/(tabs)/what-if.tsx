@@ -1,0 +1,203 @@
+import Slider from '@react-native-community/slider';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { formatMoney } from '@/lib/format';
+import { useBudget } from '@/lib/store';
+
+/**
+ * What-if explorer.
+ *
+ * Direct-manipulation sliders for *flexible* categories only. Fixed /
+ * recurring categories are shown but locked. As a slider moves, the "ripple"
+ * panel updates live: how much is freed or needed, and what that does to the
+ * user's goal. Nothing is saved until "Apply plan".
+ */
+export default function WhatIfScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const params = useLocalSearchParams<{ focus?: string; fromRecommendation?: string }>();
+  const { state, dispatch, spentByCategory } = useBudget();
+
+  const goal = state.goals[0];
+  const baseline = useMemo(
+    () => Object.fromEntries(state.categories.map((c) => [c.id, c.budget])) as Record<string, number>,
+    [state.categories],
+  );
+  const [draft, setDraft] = useState<Record<string, number>>(baseline);
+
+  // Reset the draft whenever the saved plan changes or we arrive from a recommendation.
+  useEffect(() => {
+    const next = { ...baseline };
+    if (params.fromRecommendation) {
+      const rec = state.recommendations.find((r) => r.id === params.fromRecommendation);
+      rec?.changes.forEach((c) => {
+        next[c.categoryId] = Math.max(0, (next[c.categoryId] ?? 0) + c.delta);
+      });
+    }
+    setDraft(next);
+  }, [baseline, params.fromRecommendation, state.recommendations]);
+
+  const elastic = state.categories.filter((c) => c.elasticity === 'elastic');
+  const fixed = state.categories.filter((c) => c.elasticity === 'fixed');
+
+  const baselineTotal = Object.values(baseline).reduce((a, b) => a + b, 0);
+  const draftTotal = Object.values(draft).reduce((a, b) => a + b, 0);
+  /** Positive = money freed up compared to the current plan. */
+  const freed = baselineTotal - draftTotal;
+
+  const baselineGoalMonthly = goal?.monthlyContribution ?? 0;
+  const draftGoalMonthly = baselineGoalMonthly + freed;
+  const monthsToGoal = (monthly: number) =>
+    goal && monthly > 0 ? Math.ceil((goal.target - goal.saved) / monthly) : null;
+
+  const changed = state.categories.filter((c) => draft[c.id] !== baseline[c.id]);
+  const dirty = changed.length > 0;
+
+  const apply = () => {
+    changed.forEach((c) => dispatch({ type: 'SET_CATEGORY_BUDGET', categoryId: c.id, budget: draft[c.id] }));
+    if (goal && freed !== 0) {
+      dispatch({ type: 'UPDATE_GOAL', goalId: goal.id, patch: { monthlyContribution: draftGoalMonthly } });
+    }
+    if (params.fromRecommendation) {
+      dispatch({
+        type: 'SET_RECOMMENDATION_STATUS',
+        recommendationId: params.fromRecommendation,
+        status: 'accepted',
+      });
+      router.setParams({ fromRecommendation: '' });
+    }
+  };
+
+  return (
+    <Screen style={{ paddingTop: insets.top + Spacing.md }}>
+      <Title>What-if</Title>
+      <Muted>Drag a flexible category and watch what it frees up. Nothing changes until you apply.</Muted>
+
+      {/* Ripple panel — updates live as sliders move */}
+      <Card style={[styles.ripple, dirty && styles.rippleActive]}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Muted>{freed >= 0 ? 'Freed up each month' : 'Extra needed each month'}</Muted>
+          <Text style={[styles.rippleNumber, { color: freed >= 0 ? Colors.onPace : Colors.approaching }]}>
+            {formatMoney(Math.abs(freed))}
+          </Text>
+        </Row>
+        {goal ? (
+          <>
+            <Divider />
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Muted>Toward {goal.name}</Muted>
+              <Row>
+                <Muted>{formatMoney(baselineGoalMonthly)}/mo</Muted>
+                <Muted>→</Muted>
+                <Text style={styles.rippleValue}>{formatMoney(Math.max(0, draftGoalMonthly))}/mo</Text>
+              </Row>
+            </Row>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Muted>Reach it in</Muted>
+              <Row>
+                <Muted>{monthsToGoal(baselineGoalMonthly) ?? '—'} mo</Muted>
+                <Muted>→</Muted>
+                <Text style={styles.rippleValue}>{monthsToGoal(draftGoalMonthly) ?? '—'} mo</Text>
+              </Row>
+            </Row>
+          </>
+        ) : null}
+        {!dirty ? <Muted>Move a slider below to see the ripple effect.</Muted> : null}
+      </Card>
+
+      <SectionHeader title="Flexible" />
+      <Card style={{ gap: Spacing.md }}>
+        {elastic.map((c, i) => {
+          const value = draft[c.id] ?? 0;
+          const delta = value - baseline[c.id];
+          const spent = spentByCategory[c.id] ?? 0;
+          const max = Math.max(300, Math.ceil((baseline[c.id] * 2) / 50) * 50);
+          const focused = params.focus === c.id;
+          return (
+            <View key={c.id} style={[styles.sliderBlock, focused && styles.focused]}>
+              {i > 0 && !focused ? <Divider /> : null}
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text style={styles.sliderName}>
+                  {c.emoji} {c.name}
+                </Text>
+                <Row>
+                  {delta !== 0 ? (
+                    <Pill
+                      label={formatMoney(delta, { sign: true })}
+                      color={delta < 0 ? Colors.onPace : Colors.approaching}
+                      background={delta < 0 ? Colors.onPaceSoft : Colors.approachingSoft}
+                    />
+                  ) : null}
+                  <Text style={styles.sliderValue}>{formatMoney(value)}</Text>
+                </Row>
+              </Row>
+              <Slider
+                minimumValue={0}
+                maximumValue={max}
+                step={5}
+                value={value}
+                onValueChange={(v) => setDraft((d) => ({ ...d, [c.id]: v }))}
+                minimumTrackTintColor={Colors.elastic}
+                maximumTrackTintColor={Colors.border}
+                thumbTintColor={Colors.elastic}
+              />
+              <Muted>
+                Spent {formatMoney(spent)} so far
+                {value < spent ? ' · below what you have already spent' : ''}
+              </Muted>
+            </View>
+          );
+        })}
+      </Card>
+
+      <SectionHeader title="Fixed (not adjustable here)" />
+      <Card style={{ gap: 0 }}>
+        {fixed.map((c, i) => (
+          <View key={c.id}>
+            {i > 0 ? <Divider /> : null}
+            <Row style={styles.fixedRow}>
+              <Text style={styles.sliderName}>
+                {c.emoji} {c.name}
+              </Text>
+              <Row>
+                <Pill label="Recurring" />
+                <Text style={styles.sliderValue}>{formatMoney(baseline[c.id])}</Text>
+              </Row>
+            </Row>
+          </View>
+        ))}
+        <Muted style={{ marginTop: Spacing.sm }}>
+          Recurring bills are left alone so suggestions never ask you to cut what you can&apos;t.
+        </Muted>
+      </Card>
+
+      <Row>
+        <Button label="Reset" variant="secondary" onPress={() => setDraft(baseline)} disabled={!dirty} style={{ flex: 1 }} />
+        <Button label="Apply plan" onPress={apply} disabled={!dirty} style={{ flex: 2 }} />
+      </Row>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  ripple: { borderColor: Colors.border },
+  rippleActive: { borderColor: Colors.primary, borderWidth: 1 },
+  rippleNumber: { fontSize: FontSize.xl, fontWeight: '700' },
+  rippleValue: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text },
+  sliderBlock: { gap: 2 },
+  focused: {
+    backgroundColor: Colors.elasticSoft,
+    marginHorizontal: -Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: 12,
+  },
+  sliderName: { fontSize: FontSize.md, fontWeight: '500', color: Colors.text },
+  sliderValue: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text, minWidth: 56, textAlign: 'right' },
+  fixedRow: { justifyContent: 'space-between', paddingVertical: Spacing.sm },
+});

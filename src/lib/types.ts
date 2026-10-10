@@ -1,0 +1,105 @@
+/**
+ * Core domain types for the Budget Visualizer skeleton.
+ *
+ * The shapes here mirror the concepts in the Phase 1 report:
+ *  - Categories are either "fixed" (recurring, non-negotiable) or "elastic"
+ *    (discretionary / flexible). The what-if engine only moves elastic budgets.
+ *  - Transactions carry the confidence the categorizer had when it labelled them
+ *    so the UI can decide whether to auto-save or ask the user to confirm.
+ *  - Recommendations always carry a plain-language "why" so the system can
+ *    explain itself (explainability requirement).
+ *  - Notifications are reserved for meaningful events (approaching a limit,
+ *    a shift in habits, a new recommendation) rather than constant pings.
+ */
+
+export type Elasticity = 'fixed' | 'elastic';
+
+export interface Category {
+  id: string;
+  name: string;
+  emoji: string;
+  /** Planned monthly budget for this category. */
+  budget: number;
+  elasticity: Elasticity;
+  /** True when the system has learned this is a recurring payment. */
+  recurring: boolean;
+  /** Simple keyword hints used by the mock categorizer. */
+  keywords: string[];
+}
+
+export interface Transaction {
+  id: string;
+  /** The raw one-line description typed by the user. */
+  description: string;
+  amount: number;
+  categoryId: string;
+  /** ISO date string. */
+  date: string;
+  /** 0..1 — how confident the categorizer was. */
+  confidence: number;
+  /** True once the user has confirmed or corrected the category. */
+  confirmed: boolean;
+}
+
+export type RecommendationStatus = 'open' | 'accepted' | 'dismissed';
+
+export interface BudgetChange {
+  categoryId: string;
+  /** Positive = increase budget, negative = decrease. */
+  delta: number;
+}
+
+export interface Recommendation {
+  id: string;
+  title: string;
+  /** One-sentence summary shown on the dashboard. */
+  summary: string;
+  /** Plain-language explanation of why this was suggested. */
+  why: string;
+  /** Data points the explanation is based on. */
+  evidence: string[];
+  /** Budget changes applied if the user accepts. */
+  changes: BudgetChange[];
+  status: RecommendationStatus;
+  createdAt: string;
+}
+
+export type NotificationType = 'limit' | 'habit' | 'recommendation' | 'summary';
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  date: string;
+  read: boolean;
+  categoryId?: string;
+  recommendationId?: string;
+}
+
+export interface Goal {
+  id: string;
+  name: string;
+  target: number;
+  saved: number;
+  /** How much the current plan sets aside each month. */
+  monthlyContribution: number;
+}
+
+export interface NotificationPrefs {
+  approachingLimit: boolean;
+  habitChanges: boolean;
+  recommendations: boolean;
+  weeklySummary: boolean;
+}
+
+export interface Settings {
+  onboarded: boolean;
+  monthlyIncome: number;
+  /**
+   * Transactions categorized at or above this confidence are saved
+   * automatically; below it the user is asked to confirm.
+   */
+  confidenceThreshold: number;
+  notifications: NotificationPrefs;
+}
