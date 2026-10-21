@@ -38,3 +38,9 @@ export function daysLeftInMonth(now = new Date()): number {
 export function currentMonthLabel(now = new Date()): string {
   return now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 }
+
+export function describeConfidence(confidence: number): string {
+  if (confidence >= 0.85) return 'High';
+  if (confidence >= 0.65) return 'Medium';
+  return 'Low';
+}
