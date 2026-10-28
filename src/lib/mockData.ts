@@ -174,6 +174,7 @@ export const defaultSettings: Settings = {
   confidenceThreshold: 0.75,
   notifications: {
     approachingLimit: true,
+    approachingLimitThreshold: 0.8,
     habitChanges: true,
     recommendations: true,
     weeklySummary: false,

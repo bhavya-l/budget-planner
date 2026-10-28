@@ -1,0 +1,25 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { defaultSettings } from './mockData';
+import type { AppState } from './store';
+
+// No accounts exist yet. Replace this namespace with an authenticated user ID
+// and switch/clear in-memory state on account changes when identity is added.
+const STORAGE_KEY = 'budget-planner:local-demo:v1';
+let pendingWrite: Promise<void> = Promise.resolve();
+
+export async function loadBudget(): Promise<AppState | null> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  if (!raw) return null;
+  const saved = JSON.parse(raw) as AppState;
+  if (!Array.isArray(saved.categories) || !Array.isArray(saved.transactions) ||
+      !Array.isArray(saved.notifications) || !Array.isArray(saved.recommendations) ||
+      !Array.isArray(saved.goals) || !saved.settings?.notifications) throw new Error('Invalid saved state');
+  return { ...saved, settings: { ...defaultSettings, ...saved.settings,
+    notifications: { ...defaultSettings.notifications, ...saved.settings.notifications } } };
+}
+
+export function saveBudget(state: AppState): Promise<void> {
+  const snapshot = JSON.stringify(state);
+  pendingWrite = pendingWrite.catch(() => {}).then(() => AsyncStorage.setItem(STORAGE_KEY, snapshot));
+  return pendingWrite;
+}

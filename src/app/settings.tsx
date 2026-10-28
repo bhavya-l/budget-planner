@@ -68,7 +68,7 @@ export default function SettingsScreen() {
 
       <SectionHeader title="Data" />
       <Card>
-        <Muted>Clear everything and start from the setup screen again. (Demo data only — nothing is stored yet.)</Muted>
+        <Muted>Restore demo data and return to setup. This also resets locally saved notification preferences and read/dismissed states.</Muted>
         <Button label="Reset app" variant="secondary" onPress={() => dispatch({ type: 'RESET' })} />
       </Card>
     </Screen>

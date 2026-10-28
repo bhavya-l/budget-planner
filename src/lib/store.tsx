@@ -1,10 +1,12 @@
-import React, { createContext, useContext, useMemo, useReducer } from 'react';
+import { loadBudget, saveBudget } from './persistence';
+import { AppState as NativeAppState, Text } from 'react-native';
+import { monthlySpending, reconcileNotifications, visibleNotifications } from './notifications';
+import React, { createContext, useContext, useMemo, useReducer, useEffect, useState } from 'react';
 
 import {
   defaultSettings,
   seedCategories,
   seedGoals,
-  seedNotifications,
   seedRecommendations,
   seedTransactions,
 } from './mockData';
@@ -18,10 +20,7 @@ import type {
   Transaction,
 } from './types';
 
-/**
- * Minimal in-memory app state. No persistence yet — this is a UI skeleton.
- * Swap the reducer for API calls / a query cache when the backend exists.
- */
+/** Shared reducer state; local persistence is scoped to this account-free prototype. */
 
 export interface AppState {
   categories: Category[];
@@ -32,7 +31,13 @@ export interface AppState {
   settings: Settings;
 }
 
-type Action =
+export type Action =
+  | { type: 'HYDRATE'; state: AppState }
+  | { type: 'RECONCILE' }
+  | { type: 'UPSERT_TRANSACTION'; transaction: Transaction }
+  | { type: 'DELETE_TRANSACTION'; transactionId: string }
+  | { type: 'DISMISS_NOTIFICATION'; notificationId: string }
+  | { type: 'SET_RECOMMENDATIONS'; recommendations: Recommendation[] }
   | { type: 'SET_TRANSACTION_CATEGORY'; transactionId: string; categoryId: string }
   | { type: 'SET_CATEGORY_BUDGET'; categoryId: string; budget: number }
   | { type: 'APPLY_BUDGET_CHANGES'; changes: BudgetChange[] }
@@ -45,17 +50,23 @@ type Action =
   | { type: 'UPDATE_GOAL'; goalId: string; patch: Partial<Goal> }
   | { type: 'RESET' };
 
-const initialState: AppState = {
+export const initialState: AppState = {
   categories: seedCategories,
   transactions: seedTransactions,
   recommendations: seedRecommendations,
-  notifications: seedNotifications,
+  notifications: [],
   goals: seedGoals,
   settings: defaultSettings,
 };
 
-function reducer(state: AppState, action: Action): AppState {
+function reduceAction(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case 'HYDRATE': return action.state;
+    case 'RECONCILE': return state;
+    case 'SET_RECOMMENDATIONS': return { ...state, recommendations: action.recommendations };
+    case 'UPSERT_TRANSACTION': return { ...state, transactions: [...state.transactions.filter(t => t.id !== action.transaction.id), action.transaction] };
+    case 'DELETE_TRANSACTION': return { ...state, transactions: state.transactions.filter(t => t.id !== action.transactionId) };
+    case 'DISMISS_NOTIFICATION': return { ...state, notifications: state.notifications.map(n => n.id === action.notificationId ? { ...n, dismissed: true } : n) };
     case 'SET_TRANSACTION_CATEGORY':
       return {
         ...state,
@@ -132,6 +143,12 @@ function reducer(state: AppState, action: Action): AppState {
   }
 }
 
+export function reducer(state: AppState, action: Action, now = new Date()): AppState {
+  const next = reduceAction(state, action);
+  return { ...next, notifications: reconcileNotifications(next.notifications, next.categories,
+    next.transactions, next.recommendations, next.settings.notifications, now) };
+}
+
 interface BudgetContextValue {
   state: AppState;
   dispatch: React.Dispatch<Action>;
@@ -145,17 +162,37 @@ interface BudgetContextValue {
 const BudgetContext = createContext<BudgetContextValue | null>(null);
 
 export function BudgetProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const [state, dispatch] = useReducer((current: AppState, action: Action) => reducer(current, action), initialState);
+  const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState('');
+  useEffect(() => {
+    let active = true;
+    loadBudget().then(saved => {
+      if (!active) return;
+      if (saved) dispatch({ type: 'HYDRATE', state: saved });
+      else dispatch({ type: 'RECONCILE' });
+    }).catch(() => { if (active) setStorageError('Saved data could not be loaded. Reload to retry.'); })
+      .finally(() => { if (active) setReady(true); });
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    if (!ready || storageError) return;
+    saveBudget(state).catch(() => setStorageError('Changes could not be saved. Keep this session open and reload after storage is available.'));
+  }, [ready, state, storageError]);
+  useEffect(() => {
+    const timer = setInterval(() => dispatch({ type: 'RECONCILE' }), 60000);
+    const subscription = NativeAppState.addEventListener('change', status => {
+      if (status === 'active') dispatch({ type: 'RECONCILE' });
+    });
+    return () => { clearInterval(timer); subscription.remove(); };
+  }, []);
 
   const value = useMemo<BudgetContextValue>(() => {
-    const spentByCategory: Record<string, number> = {};
-    for (const t of state.transactions) {
-      spentByCategory[t.categoryId] = (spentByCategory[t.categoryId] ?? 0) + t.amount;
-    }
+    const spentByCategory = monthlySpending(state.transactions, new Date());
     const totalSpent = Object.values(spentByCategory).reduce((a, b) => a + b, 0);
     const totalBudget = state.categories.reduce((a, c) => a + c.budget, 0);
     return {
-      state,
+      state: { ...state, notifications: visibleNotifications(state.notifications) },
       dispatch,
       spentByCategory,
       totalSpent,
@@ -164,7 +201,11 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     };
   }, [state]);
 
-  return <BudgetContext.Provider value={value}>{children}</BudgetContext.Provider>;
+  if (!ready) return <Text accessibilityRole="progressbar">Loading your budget...</Text>;
+  return <BudgetContext.Provider value={value}>
+    {storageError ? <Text accessibilityRole="alert">{storageError}</Text> : null}
+    {children}
+  </BudgetContext.Provider>;
 }
 
 export function useBudget(): BudgetContextValue {
