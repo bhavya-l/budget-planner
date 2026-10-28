@@ -26,7 +26,6 @@ export const seedCategories: Category[] = [
     budget: 850,
     elasticity: 'fixed',
     recurring: true,
-    keywords: ['rent', 'lease', 'apartment'],
   },
   {
     id: 'utilities',
@@ -35,7 +34,6 @@ export const seedCategories: Category[] = [
     budget: 120,
     elasticity: 'fixed',
     recurring: true,
-    keywords: ['electric', 'water', 'internet', 'wifi', 'phone', 'bill'],
   },
   {
     id: 'groceries',
@@ -44,7 +42,6 @@ export const seedCategories: Category[] = [
     budget: 300,
     elasticity: 'elastic',
     recurring: false,
-    keywords: ['heb', 'h-e-b', 'kroger', 'walmart', 'grocery', 'groceries', 'aldi', 'trader'],
   },
   {
     id: 'dining',
@@ -53,20 +50,6 @@ export const seedCategories: Category[] = [
     budget: 180,
     elasticity: 'elastic',
     recurring: false,
-    keywords: [
-      'coffee',
-      'starbucks',
-      'lunch',
-      'dinner',
-      'chipotle',
-      'pizza',
-      'tacos',
-      'restaurant',
-      'cafe',
-      'boba',
-      'doordash',
-      'uber eats',
-    ],
   },
   {
     id: 'transport',
@@ -75,7 +58,6 @@ export const seedCategories: Category[] = [
     budget: 100,
     elasticity: 'elastic',
     recurring: false,
-    keywords: ['gas', 'fuel', 'uber', 'lyft', 'bus', 'parking', 'shell', 'exxon'],
   },
   {
     id: 'fun',
@@ -84,7 +66,6 @@ export const seedCategories: Category[] = [
     budget: 120,
     elasticity: 'elastic',
     recurring: false,
-    keywords: ['movie', 'concert', 'game', 'bar', 'drinks', 'tickets', 'bowling', 'spotify', 'netflix'],
   },
   {
     id: 'other',
@@ -93,7 +74,6 @@ export const seedCategories: Category[] = [
     budget: 80,
     elasticity: 'elastic',
     recurring: false,
-    keywords: [],
   },
 ];
 

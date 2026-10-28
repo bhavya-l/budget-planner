@@ -32,6 +32,20 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
+.env.*
+!.env.example
+
+# Python backend
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
 
 # typescript
 *.tsbuildinfo
@@ -41,3 +55,9 @@ example
 # generated native folders
 /ios
 /android
+
+# agents
+.agents/
+skills-lock.json
+docs/
+AGENTS.md

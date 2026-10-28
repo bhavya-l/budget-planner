@@ -33,7 +33,6 @@ export interface AppState {
 }
 
 type Action =
-  | { type: 'ADD_TRANSACTION'; transaction: Transaction }
   | { type: 'SET_TRANSACTION_CATEGORY'; transactionId: string; categoryId: string }
   | { type: 'SET_CATEGORY_BUDGET'; categoryId: string; budget: number }
   | { type: 'APPLY_BUDGET_CHANGES'; changes: BudgetChange[] }
@@ -57,9 +56,6 @@ const initialState: AppState = {
 
 function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
-    case 'ADD_TRANSACTION':
-      return { ...state, transactions: [action.transaction, ...state.transactions] };
-
     case 'SET_TRANSACTION_CATEGORY':
       return {
         ...state,

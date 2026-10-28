@@ -3,8 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Body, Button, Card, Muted, Pill, Row, Screen } from '@/components/ui';
 import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
-import { describeConfidence } from '@/lib/categorize';
-import { formatMoney } from '@/lib/format';
+import { describeConfidence, formatMoney } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 
 /**

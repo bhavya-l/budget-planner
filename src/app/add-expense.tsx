@@ -1,104 +1,127 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Button, Card, Muted, Pill, Row, Screen } from '@/components/ui';
+import { Button, Card, Muted, Screen } from '@/components/ui';
 import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
-import { describeConfidence, parseEntry } from '@/lib/categorize';
-import { formatMoney } from '@/lib/format';
-import { newId, useBudget } from '@/lib/store';
+import { classifyPurchase, type ClassificationResult } from '@/lib/purchaseClassification';
+import { getCategories } from '@/lib/categories';
+import type { Category } from '@/lib/types';
 
-/**
- * Minimal-input expense entry (Figure 1).
- *
- * The user types one line. We extract the amount and a category guess, and
- * show the guess live. On save:
- *   - confidence >= threshold  -> save and return to the dashboard
- *   - confidence <  threshold  -> save as unconfirmed and open the review step
- * (Figure 2: manual vs. automated categorization gated by confidence.)
- */
+/** Classify a draft; amount extraction and transaction saving are separate steps. */
 export default function AddExpenseScreen() {
   const router = useRouter();
-  const { state, dispatch, categoryById } = useBudget();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [categoryRefresh, setCategoryRefresh] = useState(0);
   const [text, setText] = useState('');
+  const [result, setResult] = useState<ClassificationResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const activeRequest = useRef<AbortController | null>(null);
+  const endpoint = process.env.EXPO_PUBLIC_CLASSIFICATION_URL;
 
-  const parsed = useMemo(() => parseEntry(text, state.categories), [text, state.categories]);
-  const category = categoryById(parsed.categoryId);
-  const threshold = state.settings.confidenceThreshold;
-  const canSave = text.trim().length > 0 && parsed.amount !== null && parsed.amount > 0;
-  const willAutoSave = parsed.confidence >= threshold;
+  useEffect(() => () => activeRequest.current?.abort(), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    setCategoryError(null);
+    getCategories(process.env.EXPO_PUBLIC_CATEGORIES_URL, controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setCategories(items); })
+      .catch(() => {
+        if (!controller.signal.aborted) setCategoryError('Category details are unavailable.');
+      });
+    return () => controller.abort();
+  }, [categoryRefresh]);
 
-  const save = () => {
-    if (!canSave || parsed.amount === null) return;
-    const id = newId('t');
-    dispatch({
-      type: 'ADD_TRANSACTION',
-      transaction: {
-        id,
-        description: parsed.description || text.trim(),
-        amount: parsed.amount,
-        categoryId: parsed.categoryId,
-        date: new Date().toISOString(),
-        confidence: parsed.confidence,
-        confirmed: willAutoSave,
-      },
-    });
-    if (willAutoSave) {
-      router.back();
-    } else {
-      router.replace({ pathname: '/review-expense', params: { id } });
+  const classify = async () => {
+    if (activeRequest.current || !text.trim()) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    setLoading(true);
+    setResult(null);
+    setError(null);
+    try {
+      const suggestion = await classifyPurchase(text, endpoint, controller.signal);
+      if (!controller.signal.aborted) setResult(suggestion);
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'Couldn’t classify this purchase. Please try again.');
+      }
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+      if (activeRequest.current === controller) activeRequest.current = null;
     }
   };
+
+  const changeText = (value: string) => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+    setLoading(false);
+    setText(value);
+    setResult(null);
+    setError(null);
+  };
+  const suggestedCategory = categories.find((category) => category.id === result?.categoryId);
 
   return (
     <Screen>
       <Muted>Describe it in one line. Include the amount.</Muted>
       <TextInput
         autoFocus
+        accessibilityLabel="Purchase description"
         value={text}
-        onChangeText={setText}
+        onChangeText={changeText}
         placeholder='e.g. "coffee at starbucks 5.40"'
         placeholderTextColor={Colors.textMuted}
         style={styles.input}
         returnKeyType="done"
-        onSubmitEditing={save}
       />
-
-      {/* Live preview of what the system understood */}
-      <Card>
-        <Muted>We read this as</Muted>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row>
-            <Text style={styles.emoji}>{category?.emoji ?? '❓'}</Text>
-            <Text style={styles.categoryName}>{category?.name ?? 'Unknown'}</Text>
-          </Row>
-          <Text style={styles.amount}>{parsed.amount !== null ? formatMoney(parsed.amount) : '—'}</Text>
-        </Row>
-        <Row>
-          <Pill
-            label={`${describeConfidence(parsed.confidence)} confidence`}
-            color={willAutoSave ? Colors.onPace : Colors.approaching}
-            background={willAutoSave ? Colors.onPaceSoft : Colors.approachingSoft}
-          />
-          {category?.recurring ? <Pill label="Recurring" /> : null}
-        </Row>
-        <Muted>
-          {text.trim().length === 0
-            ? 'Start typing to see a category guess.'
-            : willAutoSave
-              ? 'Looks clear — this will be saved automatically. You can still change it later.'
-              : 'Not sure about this one. We will ask you to confirm the category.'}
-        </Muted>
-      </Card>
+      <Muted>
+        {endpoint?.trim()
+          ? 'Classify sends this description to our service and TypeSafe AI to suggest a category using your current categories. Nothing is saved.'
+          : 'Purchase classification isn’t available yet. Text entered here won’t be saved.'}
+      </Muted>
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+      {categoryError || (result?.categoryId && !suggestedCategory) ? (
+        <>
+          {categoryError ? <Muted>{categoryError}</Muted> : null}
+          <Button label="Reload categories" variant="ghost" onPress={() => setCategoryRefresh((value) => value + 1)} />
+        </>
+      ) : null}
+      {result ? (
+        <Card>
+          <Muted>{result.categoryId !== null ? 'Suggested category' : 'More detail needed'}</Muted>
+          <Text style={styles.result}>
+            {suggestedCategory
+              ? `${suggestedCategory.emoji} ${suggestedCategory.name}`
+              : result.categoryId !== null
+                ? 'Category details are unavailable. Reload categories to see the suggestion.'
+                : 'Describe one purchase and what it was for, then try again.'}
+          </Text>
+          <Muted>
+            {result.categoryId !== null ? `Category confidence: ${Math.round(result.confidence * 100)}%. ` : ''}
+            This purchase has not been saved.
+          </Muted>
+        </Card>
+      ) : null}
 
       <View style={{ flex: 1 }} />
-      <Button label={willAutoSave ? 'Save' : 'Save & check category'} onPress={save} disabled={!canSave} />
-      <Button label="Cancel" variant="ghost" onPress={() => router.back()} />
+      <Button
+        label={loading ? 'Classifying…' : 'Classify purchase'}
+        onPress={classify}
+        disabled={loading || !text.trim() || !endpoint?.trim()}
+      />
+      <Button label="Cancel" variant="ghost" onPress={() => {
+        activeRequest.current?.abort();
+        router.back();
+      }} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  error: { color: Colors.text, fontSize: FontSize.sm },
+  result: { color: Colors.text, fontSize: FontSize.md, fontWeight: '600' },
   input: {
     fontSize: FontSize.lg,
     color: Colors.text,
@@ -108,7 +131,4 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     padding: Spacing.lg,
   },
-  emoji: { fontSize: 22 },
-  categoryName: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text },
-  amount: { fontSize: FontSize.lg, fontWeight: '700', color: Colors.text },
 });

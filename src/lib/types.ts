@@ -23,8 +23,6 @@ export interface Category {
   elasticity: Elasticity;
   /** True when the system has learned this is a recurring payment. */
   recurring: boolean;
-  /** Simple keyword hints used by the mock categorizer. */
-  keywords: string[];
 }
 
 export interface Transaction {

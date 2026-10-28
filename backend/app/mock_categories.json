@@ -1,0 +1,58 @@
+[
+  {
+    "id": "rent",
+    "name": "Rent",
+    "emoji": "🏠",
+    "budget": 850,
+    "elasticity": "fixed",
+    "recurring": true
+  },
+  {
+    "id": "utilities",
+    "name": "Utilities",
+    "emoji": "💡",
+    "budget": 120,
+    "elasticity": "fixed",
+    "recurring": true
+  },
+  {
+    "id": "groceries",
+    "name": "Groceries",
+    "emoji": "🛒",
+    "budget": 300,
+    "elasticity": "elastic",
+    "recurring": false
+  },
+  {
+    "id": "dining",
+    "name": "Eating Out",
+    "emoji": "🍔",
+    "budget": 180,
+    "elasticity": "elastic",
+    "recurring": false
+  },
+  {
+    "id": "transport",
+    "name": "Transport",
+    "emoji": "🚗",
+    "budget": 100,
+    "elasticity": "elastic",
+    "recurring": false
+  },
+  {
+    "id": "fun",
+    "name": "Fun & Social",
+    "emoji": "🎉",
+    "budget": 120,
+    "elasticity": "elastic",
+    "recurring": false
+  },
+  {
+    "id": "other",
+    "name": "Other",
+    "emoji": "📦",
+    "budget": 80,
+    "elasticity": "elastic",
+    "recurring": false
+  }
+]
