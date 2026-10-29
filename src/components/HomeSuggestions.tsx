@@ -8,7 +8,7 @@ import { formatRelative } from '@/lib/format';
 import { relatedRecommendation } from '@/lib/homeSuggestions';
 import { visibleNotifications } from '@/lib/notifications';
 import { useBudget } from '@/lib/store';
-import { Card, Muted, Pill, Row, SectionHeader } from './ui';
+import { Card, Muted, Pill, Row } from './ui';
 
 /** A manually browsed preview keeps Home short as suggestions accumulate. */
 export function HomeSuggestions() {
@@ -36,7 +36,14 @@ export function HomeSuggestions() {
   };
 
   return <View style={{ gap: Spacing.sm }}>
-    <SectionHeader title="Suggestion for you" />
+    <Pressable accessibilityRole="button" accessibilityLabel="Daily suggestions, see details" onPress={() => router.push('/suggestions')} style={styles.sectionHeader}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.sectionTitle}>Daily suggestions</Text>
+        <Muted>Based on your past spending</Muted>
+      </View>
+      <Text style={styles.sectionMore}>Details</Text>
+      <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
+    </Pressable>
     <Card style={{ gap: Spacing.sm }}>
       {item ? <>
         <Row style={{ justifyContent: 'space-between' }}>
@@ -73,13 +80,16 @@ export function HomeSuggestions() {
       </> : <Muted>All quiet. Suggestions and relevant alerts will appear here.</Muted>}
     </Card>
     <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/insights')} style={styles.linkButton}><Text style={styles.footerLink}>All suggestions</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/suggestions')} style={styles.linkButton}><Text style={styles.footerLink}>All suggestions</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push('/alerts')} style={styles.linkButton}><Text style={styles.footerLink}>All alerts{alerts.length ? ` (${alerts.length})` : ''}</Text></Pressable>
     </Row>
   </View>;
 }
 
 const styles = StyleSheet.create({
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  sectionTitle: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.text },
+  sectionMore: { fontSize: FontSize.sm, color: Colors.primary, fontWeight: '500' },
   title: { color: Colors.text, fontSize: FontSize.md, fontWeight: '600', lineHeight: 22 },
   summary: { color: Colors.textMuted, fontSize: FontSize.sm, lineHeight: 20 },
   link: { color: Colors.primary, fontSize: FontSize.sm, fontWeight: '600' },

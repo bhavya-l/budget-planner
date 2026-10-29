@@ -1,10 +1,9 @@
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Spacing } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { useBudget } from '@/lib/store';
@@ -18,7 +17,6 @@ import { useBudget } from '@/lib/store';
  * user's goal. Nothing is saved until "Apply plan".
  */
 export default function WhatIfScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{ focus?: string; fromRecommendation?: string }>();
   const { state, dispatch, spentByCategory } = useBudget();
@@ -74,8 +72,7 @@ export default function WhatIfScreen() {
   };
 
   return (
-    <Screen style={{ paddingTop: insets.top + Spacing.md }}>
-      <Title>What-if</Title>
+    <Screen>
       <Muted>Drag a flexible category and watch what it frees up. Nothing changes until you apply.</Muted>
 
       {/* Ripple panel — updates live as sliders move */}
@@ -90,7 +87,9 @@ export default function WhatIfScreen() {
           <>
             <Divider />
             <Row style={{ justifyContent: 'space-between' }}>
-              <Muted>Toward {goal.name}</Muted>
+              <Pressable onPress={() => router.push('/goals')} hitSlop={6}>
+                <Text style={styles.goalLink}>Toward {goal.name} ›</Text>
+              </Pressable>
               <Row>
                 <Muted>{formatMoney(baselineGoalMonthly)}/mo</Muted>
                 <Muted>→</Muted>
@@ -189,6 +188,7 @@ const styles = StyleSheet.create({
   rippleActive: { borderColor: Colors.primary, borderWidth: 1 },
   rippleNumber: { fontSize: FontSize.xl, fontWeight: '700' },
   rippleValue: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text },
+  goalLink: { fontSize: FontSize.sm, color: Colors.primary, fontWeight: '500' },
   sliderBlock: { gap: 2 },
   focused: {
     backgroundColor: Colors.elasticSoft,

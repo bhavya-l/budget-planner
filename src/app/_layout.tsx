@@ -7,12 +7,16 @@ import { BudgetProvider, useBudget } from '@/lib/store';
 /**
  * Root navigator.
  *
- * Flow:
- *   onboarding  ->  (tabs)  ->  detail / modal screens
+ * Single-page layout: `index` is the only top-level screen. There is no tab
+ * bar or menu. Each section of the page pushes a detail screen onto this
+ * stack, and deeper screens (What-if, Goals, Alerts, category, suggestion)
+ * are reached from inside those details.
+ *
+ *   onboarding -> index -> entries | suggestions | graph -> ...
  *
  * The report's design says automation should start from settings the user
  * sets themselves, so first launch goes through a short onboarding before
- * the dashboard is shown.
+ * the page is shown.
  */
 function RootNavigator() {
   const { state } = useBudget();
@@ -31,7 +35,17 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={onboarded}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+
+        {/* Section details */}
+        <Stack.Screen name="entries" options={{ title: 'Daily entries' }} />
+        <Stack.Screen name="suggestions" options={{ title: 'Daily suggestions' }} />
+        <Stack.Screen name="graph" options={{ title: 'Overall budget' }} />
+
+        {/* Reached from inside the details */}
+        <Stack.Screen name="what-if" options={{ title: 'What-if' }} />
+        <Stack.Screen name="goals" options={{ title: 'Goals' }} />
+        <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
         <Stack.Screen
           name="add-expense"
           options={{ presentation: 'modal', title: 'Add expense' }}

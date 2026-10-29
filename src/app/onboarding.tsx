@@ -115,11 +115,11 @@ export default function OnboardingScreen() {
               </View>
             ))}
           </Card>
-          <Muted>You can adjust any planned amount from the What-if tab.</Muted>
+          <Muted>You can adjust any planned amount later in What-if, from the graph.</Muted>
           <Spacer />
           <Row>
             <Button label="Back" variant="secondary" onPress={() => setStep(1)} style={{ flex: 1 }} />
-            <Button label="Go to my dashboard" onPress={finish} style={{ flex: 2 }} />
+            <Button label="Go to my budget" onPress={finish} style={{ flex: 2 }} />
           </Row>
         </>
       ) : null}

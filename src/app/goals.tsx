@@ -1,9 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Card, Muted, ProgressBar, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Muted, ProgressBar, Row, Screen, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { newId, useBudget } from '@/lib/store';
@@ -15,7 +14,6 @@ import { newId, useBudget } from '@/lib/store';
  * reach this?" and lets the user jump into What-if to speed it up.
  */
 export default function GoalsScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { state, dispatch } = useBudget();
   const [adding, setAdding] = useState(false);
@@ -35,8 +33,7 @@ export default function GoalsScreen() {
   };
 
   return (
-    <Screen style={{ paddingTop: insets.top + Spacing.md }}>
-      <Title>Goals</Title>
+    <Screen>
       <Muted>Suggestions are built around these. Add what matters to you.</Muted>
 
       {state.goals.map((g) => {

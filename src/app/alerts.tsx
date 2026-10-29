@@ -1,9 +1,8 @@
 import { NotificationList } from '@/components/NotificationList';
 import Slider from '@react-native-community/slider';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card, Divider, Muted, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Card, Divider, Muted, Row, Screen, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Spacing } from '@/constants/theme';
 import { useBudget } from '@/lib/store';
 
@@ -16,14 +15,12 @@ import { useBudget } from '@/lib/store';
  */
 
 export default function AlertsScreen() {
-  const insets = useSafeAreaInsets();
   const { state, dispatch } = useBudget();
   const prefs = state.settings.notifications;
   const unread = state.notifications.filter((n) => !n.read).length;
 
   return (
-    <Screen style={{ paddingTop: insets.top + Spacing.md }}>
-      <Title>Alerts</Title>
+    <Screen>
       <Muted>We only reach out when there is something worth a look.</Muted>
 
       <SectionHeader

@@ -1,28 +1,27 @@
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
+import { NotificationList } from '@/components/NotificationList';
 import { RecommendationCard } from '@/components/RecommendationCard';
-import { Body, Card, Muted, Screen, SectionHeader, Title } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Body, Button, Card, Muted, Screen, SectionHeader } from '@/components/ui';
 import { useBudget } from '@/lib/store';
 
 /**
- * Insights — all recommendations, open ones first.
+ * Daily suggestions detail — every recommendation plus active alerts.
  *
  * Each card deliberately shows only a headline. The reasoning lives one tap
  * away so users who want a quick check are not buried in explanations.
  */
-export default function InsightsScreen() {
-  const insets = useSafeAreaInsets();
+export default function SuggestionsScreen() {
+  const router = useRouter();
   const { state } = useBudget();
   const open = state.recommendations.filter((r) => r.status === 'open');
   const past = state.recommendations.filter((r) => r.status !== 'open');
 
   return (
-    <Screen style={{ paddingTop: insets.top + Spacing.md }}>
-      <Title>Insights</Title>
-      <Muted>Suggestions based on your own habits and goals. Nothing changes until you say so.</Muted>
+    <Screen>
+      <Muted>Based on your own habits and goals. Nothing changes until you say so.</Muted>
 
-      <SectionHeader title={`Open (${open.length})`} />
+      <SectionHeader title={`Suggestions (${open.length})`} />
       {open.length === 0 ? (
         <Card>
           <Body>Nothing new right now. We only suggest something when there is a clear reason.</Body>
@@ -30,6 +29,13 @@ export default function InsightsScreen() {
       ) : (
         open.map((r) => <RecommendationCard key={r.id} recommendation={r} />)
       )}
+
+      {state.notifications.length > 0 ? (
+        <>
+          <SectionHeader title={`Alerts (${state.notifications.length})`} action="Preferences" onAction={() => router.push('/alerts')} />
+          <NotificationList showNextSteps />
+        </>
+      ) : null}
 
       {past.length > 0 ? (
         <>
@@ -39,6 +45,8 @@ export default function InsightsScreen() {
           ))}
         </>
       ) : null}
+
+      <Button label="Try a different plan in What-if" variant="secondary" onPress={() => router.push('/what-if')} />
     </Screen>
   );
 }

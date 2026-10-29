@@ -62,7 +62,7 @@ export default function SettingsScreen() {
 
       <SectionHeader title="Notifications" />
       <Card>
-        <Muted>Choose which alerts reach you from the Alerts tab.</Muted>
+        <Muted>Choose which alerts reach you.</Muted>
         <Button label="Open Alerts" variant="secondary" onPress={() => router.push('/alerts')} />
       </Card>
 

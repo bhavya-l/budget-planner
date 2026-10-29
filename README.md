@@ -29,22 +29,30 @@ provides interactive docs at `/docs` and a validated
 
 ## User flow
 
+The app is a single page with no tab bar or menu. Each section is tapped
+into for more detail; everything else is reached from inside those details.
+
 ```
 Onboarding (first launch only)
   income -> one goal -> starting categories
         |
         v
-+-----------------------------------------------------------+
-|  Home  |  Insights  |  What-if  |  Goals  |  Alerts         |  (tabs)
-+-----------------------------------------------------------+
-   |          |            |                    |
-   |          |            |                    +-> Recommendation detail / Category detail
-   |          +-> Recommendation detail ("Why this?") -> Apply / Try in What-if / Not now
-   |
-   +-> Add expense -> classify via configured backend -> category suggestion (not saved)
-   +-> Review category (existing pending demo transactions) -> pick / confirm
-   +-> Category detail -> transactions, fixed/flexible, "Adjust in What-if"
-   +-> Settings -> confidence threshold, income, reset
+Single page (index)                 header: bell (alerts) · settings
+  |
+  +-- Section 1: Today's spending ---> /entries   (all entries grouped by day)
+  |     today's total + items                      -> review category / category detail
+  |     "+ Add an entry" -> /add-expense (classify via backend, not saved yet)
+  |
+  +-- Section 2: Daily suggestions --> /suggestions (all suggestions + alerts)
+  |     compact browsable card                      -> recommendation detail ("Why this?")
+  |                                                    -> Apply / Try in What-if / Not now
+  |
+  +-- Section 3: Overall budget -----> /graph      (same graph + split by category)
+        day / week / month toggle                   -> category detail
+        solid = spent, dotted = projected,          -> /what-if (sliders, ripple to goal)
+        dashed = PROPOSED line                            -> /goals
+        tap the proposed line -> panel with the gap, categories ahead of pace,
+                                 suggestions that close it, "Rebalance in What-if"
 ```
 
 ## How the screens map to the report's design principles
@@ -53,11 +61,12 @@ Onboarding (first launch only)
 | --- | --- |
 | Minimize manual input (Fig. 1) | `add-expense.tsx` — one-line entry, JSON request, and category suggestion when a backend is configured |
 | Automate based on confidence (Fig. 2) | Threshold UI in `settings.tsx` and review UI in `review-expense.tsx`; automatic transaction saving is not implemented |
-| Minimal but useful data (Fig. 3) | `(tabs)/index.tsx` is the simplified view; `category/[id].tsx` and `recommendation/[id].tsx` are the detailed views, only on tap |
-| Meaningful notifications (Fig. 4) | `(tabs)/alerts.tsx` — limit / habit / suggestion alerts plus per-type preferences |
-| What-if scenarios with ripple effects | `(tabs)/what-if.tsx` — sliders for flexible categories only; fixed/recurring are locked; live "freed up" and goal-pace panel |
+| Minimal but useful data (Fig. 3) | `index.tsx` is the single simplified page; `entries.tsx`, `suggestions.tsx`, `graph.tsx`, `category/[id].tsx` and `recommendation/[id].tsx` are the detailed views, only on tap |
+| Meaningful notifications (Fig. 4) | `alerts.tsx` (from the bell) — limit / habit / suggestion alerts plus per-type preferences |
+| What-if scenarios with ripple effects | `what-if.tsx` — sliders for flexible categories only; fixed/recurring are locked; live "freed up" and goal-pace panel |
+| Interactive forecast / proposed line | `components/BudgetGraph.tsx` + `ProposedLinePanel.tsx` — tapping the dashed plan line explains the gap and lists ways to close it |
 | Explainable, non-judgmental recommendations | `recommendation/[id].tsx` — why, evidence, exact changes, Accept / Try / Not now |
-| Goal-centred | `(tabs)/goals.tsx`; goal pace is the main ripple output in What-if |
+| Goal-centred | `goals.tsx`; goal pace is the main ripple output in What-if |
 | Non-punitive tone | Amber "approaching" instead of red; pace marker shows time-elapsed, copy is forward-looking |
 
 ## Project layout
@@ -68,18 +77,26 @@ service; `docs/` holds product context and API contracts.
 ```
 src/
   app/                    expo-router routes
-    _layout.tsx           root stack + onboarding gate
+    _layout.tsx           root stack + onboarding gate (no tabs)
     onboarding.tsx
-    (tabs)/               Home, Insights, What-if, Goals, Alerts
+    index.tsx             the single page: 3 sections
+    entries.tsx           section 1 detail
+    suggestions.tsx       section 2 detail
+    graph.tsx             section 3 detail (graph split by category)
+    what-if.tsx, goals.tsx, alerts.tsx   reached from inside details / bell
     add-expense.tsx       modal
     review-expense.tsx    modal
     category/[id].tsx
     recommendation/[id].tsx
     settings.tsx
   components/             small shared UI pieces
+    BudgetGraph.tsx       SVG line graph (actual / projected / proposed)
+    ProposedLinePanel.tsx what appears when the proposed line is tapped
+    OverallGraph.tsx      graph + panel + shared series hook
   constants/theme.ts      colours, spacing, type scale
   lib/
     types.ts              domain types (Category, Transaction, Recommendation, ...)
+    graph.ts              period windows, cumulative series, per-day grouping
     mockData.ts           seed data
     purchaseClassification.ts  text-only classification request and normalized response
     categories.ts         independent category retrieval
@@ -99,5 +116,4 @@ backend/
 - Add amount/currency extraction, correction, confirmation, and saving. The input currently keeps text only while the screen is mounted and does not create transactions.
 - Replace demo data in `lib/mockData.ts` as real data flows are implemented.
 - Persist state (AsyncStorage / SecureStore) and add auth.
-- Real charts (e.g. `react-native-svg` / `victory-native`) in place of the plain progress bars.
 - Push notifications via `expo-notifications` driven by the Alerts preferences.
