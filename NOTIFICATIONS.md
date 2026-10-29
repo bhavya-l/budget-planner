@@ -61,18 +61,12 @@ Run:
 
 ```sh
 npm run typecheck
-node --test tests/notifications.cjs
 npx expo export --platform web
 ```
 
-The seven automated tests cover exact threshold crossing, repeat reconciliation,
-read/dismissed state round trips, queued storage writes/reload (mocking the native
-storage boundary), preferences, transaction correction/deletion, budget changes,
-month rollover, refunds, missing history, verified recommendation integration and
-rendered action handlers for navigation/dismissal without changing budgets.
-TypeScript and the Expo web export pass. Browser/native visual interaction and
-screen-reader behavior still need manual verification; tests mock platform/router
-boundaries and do not claim an end-to-end device test.
+The notification test suite has been removed at the team's request. Use the
+manual demonstration below to check behavior. Browser/native visual interaction
+and screen-reader behavior still need manual verification.
 
 ## Demonstration
 
@@ -115,8 +109,7 @@ changes still require explicit approval. When a recommendation is shown without
 active alerts, Home does not add an unnecessary empty notification card.
 
 The notification branch was fast-forwarded to GitHub `origin/main` at `4fd8e4e`
-before this addition, preserving uncommitted work. Two additional tests cover Home
-selection/grouping and action handlers, bringing the suite to nine tests.
+before this addition, preserving uncommitted work.
 
 ### Compact Home preview
 
