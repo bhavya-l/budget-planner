@@ -1,3 +1,4 @@
+import { isCurrentMonth } from '@/lib/notifications';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -45,7 +46,7 @@ export default function CategoryDetailScreen() {
   const color = statusColor(ratio, pace);
   const projected = pace > 0 ? spent / pace : spent;
   const transactions = state.transactions
-    .filter((t) => t.categoryId === category.id)
+    .filter((t) => t.categoryId === category.id && isCurrentMonth(t.date, new Date()))
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const isFixed = category.elasticity === 'fixed';

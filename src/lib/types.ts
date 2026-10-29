@@ -60,6 +60,8 @@ export interface Recommendation {
   changes: BudgetChange[];
   status: RecommendationStatus;
   createdAt: string;
+  /** Supplied only by a service with verified evidence; absent in demo seeds. */
+  notificationKind?: 'recommendation' | 'habit';
 }
 
 export type NotificationType = 'limit' | 'habit' | 'recommendation' | 'summary';
@@ -71,6 +73,9 @@ export interface AppNotification {
   body: string;
   date: string;
   read: boolean;
+  dismissed?: boolean;
+  resolved?: boolean;
+  priority?: number;
   categoryId?: string;
   recommendationId?: string;
 }
@@ -86,6 +91,7 @@ export interface Goal {
 
 export interface NotificationPrefs {
   approachingLimit: boolean;
+  approachingLimitThreshold: number;
   habitChanges: boolean;
   recommendations: boolean;
   weeklySummary: boolean;

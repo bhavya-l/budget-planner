@@ -1,10 +1,11 @@
+import { NotificationBell } from '@/components/NotificationBell';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CategoryRow } from '@/components/CategoryRow';
-import { RecommendationCard } from '@/components/RecommendationCard';
+import { HomeSuggestions } from '@/components/HomeSuggestions';
 import {
   Button,
   Card,
@@ -41,7 +42,6 @@ export default function DashboardScreen() {
   const projected = pace > 0 ? totalSpent / pace : totalSpent;
   const color = statusColor(ratio, pace);
 
-  const topRecommendation = state.recommendations.find((r) => r.status === 'open');
   const needsReview = state.transactions.filter((t) => !t.confirmed).length;
 
   const paceMessage =
@@ -58,9 +58,10 @@ export default function DashboardScreen() {
           <Muted>{currentMonthLabel()}</Muted>
           <Title>Overview</Title>
         </View>
-        <Pressable onPress={() => router.push('/settings')} hitSlop={8}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><NotificationBell />
+        <Pressable accessibilityRole="button" accessibilityLabel="Settings" onPress={() => router.push('/settings')} hitSlop={8}>
           <Ionicons name="settings-outline" size={24} color={Colors.textMuted} />
-        </Pressable>
+        </Pressable></View>
       </View>
 
       {/* 1. Month summary — forward-looking, not a red alert */}
@@ -88,13 +89,7 @@ export default function DashboardScreen() {
         </Pressable>
       ) : null}
 
-      {/* 2. The single most relevant suggestion */}
-      {topRecommendation ? (
-        <>
-          <SectionHeader title="Suggestion for you" action="See all" onAction={() => router.push('/insights')} />
-          <RecommendationCard recommendation={topRecommendation} />
-        </>
-      ) : null}
+      <HomeSuggestions />
 
       {/* 3. Compact category summaries */}
       <SectionHeader title="Categories" action="Adjust" onAction={() => router.push('/what-if')} />
