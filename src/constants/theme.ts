@@ -1,26 +1,46 @@
+import type { TextStyle } from 'react-native';
+
 /**
  * Design tokens for the Budget Visualizer.
  *
- * Deliberately calm palette: the report calls for a non-punitive, forward-looking
- * design system, so we avoid harsh "deficit red" and use amber for "approaching"
- * states and green for "on pace".
+ * Visual direction is modelled on mobbin.com's landing page: a pure white
+ * canvas, near-black type with a single muted gray for secondary text, cards
+ * that are nothing more than a light gray tint with large radii (no borders,
+ * no shadows), full-pill black buttons, and tight, heavy headlines.
+ *
+ * Mobbin is monochrome; the only colour we keep is for *pace* (on-pace green,
+ * approaching amber) because the graph needs it to communicate. Both are kept
+ * muted so they read as information, not alarm — the report asks for a
+ * non-punitive design system.
  */
 export const Colors = {
-  background: '#F6F7F9',
-  surface: '#FFFFFF',
-  border: '#E3E6EA',
-  text: '#1D2330',
-  textMuted: '#6B7280',
-  primary: '#2F6FED',
-  primarySoft: '#E8F0FE',
-  onPace: '#1F9D62',
-  onPaceSoft: '#E6F6EE',
-  approaching: '#D98A0B',
-  approachingSoft: '#FFF4E0',
-  fixed: '#6B7280',
-  fixedSoft: '#EEF0F3',
-  elastic: '#7C3AED',
-  elasticSoft: '#F1EAFE',
+  /** Page canvas. */
+  background: '#FFFFFF',
+  /** Cards / tinted slabs — rgba(64,64,64,0.06) on white. */
+  surface: '#F4F4F4',
+  /** Secondary buttons, segmented-control track — rgba(64,64,64,0.08). */
+  surfaceStrong: '#EDEDED',
+  /** Hairline separators. */
+  border: 'rgba(64,64,64,0.08)',
+
+  text: '#141414',
+  textMuted: '#707070',
+  textTertiary: '#878787',
+
+  /** Primary action: black pill, white label. */
+  primary: '#141414',
+  onPrimary: '#FFFFFF',
+  primarySoft: '#EDEDED',
+
+  onPace: '#2E8B5F',
+  onPaceSoft: '#E9F3ED',
+  approaching: '#C47F17',
+  approachingSoft: '#FBF1E1',
+
+  fixed: '#707070',
+  fixedSoft: '#EDEDED',
+  elastic: '#141414',
+  elasticSoft: '#EDEDED',
 };
 
 export const Spacing = {
@@ -32,11 +52,13 @@ export const Spacing = {
   xxl: 32,
 };
 
+/** Mobbin: 9999 for anything clickable, 24 for cards, 32 for big slabs, 8 for thumbnails. */
 export const Radius = {
-  sm: 8,
-  md: 12,
-  lg: 16,
-  pill: 999,
+  sm: 12,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  pill: 9999,
 };
 
 export const FontSize = {
@@ -44,6 +66,37 @@ export const FontSize = {
   sm: 14,
   md: 16,
   lg: 20,
-  xl: 28,
-  xxl: 36,
+  xl: 32,
+  xxl: 40,
 };
+
+/**
+ * Inter Tight stands in for Mobbin's Saans. Custom fonts in React Native need
+ * one family name per weight, so use `font('600')` instead of `fontWeight`.
+ */
+export const Fonts = {
+  '400': 'InterTight_400Regular',
+  '500': 'InterTight_500Medium',
+  '600': 'InterTight_600SemiBold',
+  '700': 'InterTight_700Bold',
+} as const;
+
+export type FontWeight = keyof typeof Fonts;
+
+export function font(weight: FontWeight): Pick<TextStyle, 'fontFamily'> {
+  return { fontFamily: Fonts[weight] };
+}
+
+/**
+ * Mobbin's tracking rule: display sizes get negative letter-spacing,
+ * 16px-and-below UI text gets a touch of positive spacing.
+ */
+export const Tracking = {
+  display: -0.6,
+  heading: -0.4,
+  title: -0.2,
+  ui: 0.2,
+};
+
+/** Standard control height for buttons and inputs. */
+export const ControlHeight = 44;

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TextInput } from 'react-native';
 
 import { Button, Card, Muted, Row, Screen, SectionHeader } from '@/components/ui';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { useBudget } from '@/lib/store';
 
 /**
@@ -86,6 +86,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
     borderRadius: Radius.sm,
   },
-  label: { fontSize: FontSize.md, color: Colors.text, fontWeight: '500', flex: 1 },
-  value: { fontSize: FontSize.md, color: Colors.text, fontWeight: '700' },
+  label: { fontSize: FontSize.md, color: Colors.text, ...font('500'), flex: 1 },
+  value: { fontSize: FontSize.md, color: Colors.text, ...font('700') },
 });

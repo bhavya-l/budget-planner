@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 
@@ -184,11 +184,11 @@ export default function WhatIfScreen() {
 }
 
 const styles = StyleSheet.create({
-  ripple: { borderColor: Colors.border },
-  rippleActive: { borderColor: Colors.primary, borderWidth: 1 },
-  rippleNumber: { fontSize: FontSize.xl, fontWeight: '700' },
-  rippleValue: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text },
-  goalLink: { fontSize: FontSize.sm, color: Colors.primary, fontWeight: '500' },
+  ripple: {},
+  rippleActive: { backgroundColor: Colors.surfaceStrong },
+  rippleNumber: { fontSize: FontSize.xl, ...font('700') },
+  rippleValue: { fontSize: FontSize.md, ...font('600'), color: Colors.text },
+  goalLink: { fontSize: FontSize.sm, color: Colors.primary, ...font('500') },
   sliderBlock: { gap: 2 },
   focused: {
     backgroundColor: Colors.elasticSoft,
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.sm,
     borderRadius: 12,
   },
-  sliderName: { fontSize: FontSize.md, fontWeight: '500', color: Colors.text },
-  sliderValue: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text, minWidth: 56, textAlign: 'right' },
+  sliderName: { fontSize: FontSize.md, ...font('500'), color: Colors.text },
+  sliderValue: { fontSize: FontSize.md, ...font('600'), color: Colors.text, minWidth: 56, textAlign: 'right' },
   fixedRow: { justifyContent: 'space-between', paddingVertical: Spacing.sm },
 });

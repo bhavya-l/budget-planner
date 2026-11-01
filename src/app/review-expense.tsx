@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Body, Button, Card, Muted, Pill, Row, Screen } from '@/components/ui';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { describeConfidence, formatMoney } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 
@@ -95,21 +95,19 @@ export default function ReviewExpenseScreen() {
 }
 
 const styles = StyleSheet.create({
-  description: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.text, flex: 1 },
-  amount: { fontSize: FontSize.lg, fontWeight: '700', color: Colors.text },
-  guess: { fontSize: FontSize.md, color: Colors.text, fontWeight: '500' },
+  description: { fontSize: FontSize.lg, ...font('600'), color: Colors.text, flex: 1 },
+  amount: { fontSize: FontSize.lg, ...font('700'), color: Colors.text },
+  guess: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.md,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    height: 40,
+    paddingHorizontal: Spacing.lg,
+    backgroundColor: Colors.surfaceStrong,
     borderRadius: Radius.pill,
   },
   chipEmoji: { fontSize: 16 },
-  chipLabel: { fontSize: FontSize.sm, color: Colors.text, fontWeight: '500' },
+  chipLabel: { fontSize: FontSize.sm, color: Colors.text, ...font('600') },
 });

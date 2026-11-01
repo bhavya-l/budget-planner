@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 
 import { Button, Card, Muted, ProgressBar, Row, Screen, SectionHeader } from '@/components/ui';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { newId, useBudget } from '@/lib/store';
 
@@ -95,9 +95,9 @@ export default function GoalsScreen() {
 }
 
 const styles = StyleSheet.create({
-  goalName: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.text },
-  goalAmount: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text },
-  of: { color: Colors.textMuted, fontWeight: '400' },
+  goalName: { fontSize: FontSize.lg, ...font('600'), color: Colors.text },
+  goalAmount: { fontSize: FontSize.md, ...font('600'), color: Colors.text },
+  of: { color: Colors.textMuted, ...font('400') },
   input: {
     fontSize: FontSize.md,
     color: Colors.text,

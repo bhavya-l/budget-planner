@@ -9,7 +9,7 @@ import { HomeSuggestions } from '@/components/HomeSuggestions';
 import { NotificationBell } from '@/components/NotificationBell';
 import { OverallGraph } from '@/components/OverallGraph';
 import { Button, Card, Divider, Muted, Row, Title } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, Tracking, font } from '@/constants/theme';
 import { currentMonthLabel, formatMoney } from '@/lib/format';
 import { todaysTransactions, type Period } from '@/lib/graph';
 import { useBudget } from '@/lib/store';
@@ -156,24 +156,25 @@ function Section({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.background },
-  scroll: { padding: Spacing.lg, gap: Spacing.lg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  scroll: { padding: Spacing.lg, gap: Spacing.xl },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: Spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  sectionTitle: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.text },
-  sectionMore: { fontSize: FontSize.sm, color: Colors.primary, fontWeight: '500' },
+  sectionTitle: { fontSize: FontSize.lg, ...font('600'), color: Colors.text, letterSpacing: Tracking.title },
+  sectionMore: { fontSize: FontSize.sm, color: Colors.primary, ...font('600'), letterSpacing: Tracking.ui },
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 2 },
-  bigNumber: { fontSize: FontSize.xl, fontWeight: '700', color: Colors.text },
-  entryRow: { paddingVertical: 6 },
+  bigNumber: { fontSize: FontSize.xxl, lineHeight: 44, ...font('700'), color: Colors.text, letterSpacing: Tracking.display },
+  entryRow: { paddingVertical: 8 },
   entryEmoji: { fontSize: 16, width: 22 },
-  entryText: { flex: 1, fontSize: FontSize.sm, color: Colors.text },
-  entryAmount: { fontSize: FontSize.sm, color: Colors.text, fontWeight: '600' },
+  entryText: { flex: 1, fontSize: FontSize.sm, color: Colors.text, ...font('500'), letterSpacing: Tracking.ui },
+  entryAmount: { fontSize: FontSize.sm, color: Colors.text, ...font('600') },
   reviewBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
     backgroundColor: Colors.approachingSoft,
-    padding: Spacing.sm,
-    borderRadius: 10,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.pill,
   },
-  reviewText: { flex: 1, color: Colors.approaching, fontSize: FontSize.xs, fontWeight: '500' },
+  reviewText: { flex: 1, color: Colors.approaching, fontSize: FontSize.xs, ...font('600'), letterSpacing: Tracking.ui },
 });

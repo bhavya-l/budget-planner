@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, Tracking, font } from '@/constants/theme';
 import { formatRelative } from '@/lib/format';
 import { relatedRecommendation } from '@/lib/homeSuggestions';
 import { visibleNotifications } from '@/lib/notifications';
@@ -88,12 +88,12 @@ export function HomeSuggestions() {
 
 const styles = StyleSheet.create({
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  sectionTitle: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.text },
-  sectionMore: { fontSize: FontSize.sm, color: Colors.primary, fontWeight: '500' },
-  title: { color: Colors.text, fontSize: FontSize.md, fontWeight: '600', lineHeight: 22 },
-  summary: { color: Colors.textMuted, fontSize: FontSize.sm, lineHeight: 20 },
-  link: { color: Colors.primary, fontSize: FontSize.sm, fontWeight: '600' },
-  footerLink: { color: Colors.textMuted, fontSize: FontSize.xs, fontWeight: '500' },
+  sectionTitle: { fontSize: FontSize.lg, ...font('600'), color: Colors.text, letterSpacing: Tracking.title },
+  sectionMore: { fontSize: FontSize.sm, color: Colors.primary, ...font('600'), letterSpacing: Tracking.ui },
+  title: { color: Colors.text, fontSize: FontSize.md, ...font('600'), lineHeight: 22 },
+  summary: { color: Colors.textMuted, fontSize: FontSize.sm, lineHeight: 20, ...font('500'), letterSpacing: Tracking.ui },
+  link: { color: Colors.primary, fontSize: FontSize.sm, ...font('600') },
+  footerLink: { color: Colors.textMuted, fontSize: FontSize.xs, ...font('500') },
   linkButton: { minHeight: 44, flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.3 },

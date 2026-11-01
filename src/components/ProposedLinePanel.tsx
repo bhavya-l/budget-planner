@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import type { GraphSeries, PeriodWindow } from '@/lib/graph';
 import { useBudget } from '@/lib/store';
@@ -53,7 +53,7 @@ export function ProposedLinePanel({
   return (
     <View style={styles.panel}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <Pill label="Proposed line" color={Colors.primary} background={Colors.primarySoft} />
+        <Pill label="Proposed line" color={Colors.onPrimary} background={Colors.primary} />
         <Pressable onPress={onClose} hitSlop={8} accessibilityLabel="Close">
           <Ionicons name="close" size={18} color={Colors.textMuted} />
         </Pressable>
@@ -120,22 +120,22 @@ export function ProposedLinePanel({
 
 const styles = StyleSheet.create({
   panel: {
-    backgroundColor: Colors.primarySoft,
+    backgroundColor: Colors.background,
     borderRadius: Radius.md,
-    padding: Spacing.md,
+    padding: Spacing.lg,
     gap: Spacing.sm,
   },
-  headline: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text, lineHeight: 22 },
-  subhead: { fontWeight: '600', marginTop: Spacing.xs },
+  headline: { fontSize: FontSize.md, ...font('600'), color: Colors.text, lineHeight: 22 },
+  subhead: { ...font('600'), marginTop: Spacing.xs },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
     backgroundColor: Colors.surface,
     borderRadius: Radius.sm,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: Spacing.md,
   },
-  rowText: { fontSize: FontSize.sm, color: Colors.text, fontWeight: '500' },
-  rowDiff: { flex: 1, fontSize: FontSize.sm, color: Colors.approaching, fontWeight: '600', textAlign: 'right' },
+  rowText: { fontSize: FontSize.sm, color: Colors.text, ...font('500') },
+  rowDiff: { flex: 1, fontSize: FontSize.sm, color: Colors.approaching, ...font('600'), textAlign: 'right' },
 });

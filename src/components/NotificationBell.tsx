@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '@/constants/theme';
+import { Colors, font } from '@/constants/theme';
 import { useBudget } from '@/lib/store';
 import { NotificationList } from './NotificationList';
 import { Button, Row, Subtitle } from './ui';
@@ -29,7 +29,7 @@ export function NotificationBell() {
       }} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name="notifications-outline" size={24} color={Colors.text} />
       {unread > 0 ? <Text style={{ position: 'absolute', right: 0, top: 0, backgroundColor: Colors.approaching,
-        color: 'white', borderRadius: 12, paddingHorizontal: 5 }}>{unread}</Text> : null}
+        color: 'white', borderRadius: 12, paddingHorizontal: 5, fontSize: 11, ...font('600') }}>{unread}</Text> : null}
     </Pressable>
     <Modal transparent visible={open} animationType="fade" onRequestClose={close}>
       <View style={{ flex: 1, justifyContent: width < 600 ? 'flex-end' : 'flex-start' }}>

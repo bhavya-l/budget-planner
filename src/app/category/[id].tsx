@@ -15,7 +15,7 @@ import {
   SectionHeader,
   statusColor,
 } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { formatMoney, formatShortDate, monthProgress } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 
@@ -113,9 +113,9 @@ export default function CategoryDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  bigNumber: { fontSize: FontSize.xl, fontWeight: '700', color: Colors.text },
-  of: { fontSize: FontSize.md, color: Colors.textMuted, fontWeight: '400' },
+  bigNumber: { fontSize: FontSize.xl, ...font('700'), color: Colors.text },
+  of: { fontSize: FontSize.md, color: Colors.textMuted, ...font('400') },
   txRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
-  txDescription: { fontSize: FontSize.md, color: Colors.text, fontWeight: '500' },
-  txAmount: { fontSize: FontSize.md, color: Colors.text, fontWeight: '600' },
+  txDescription: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
+  txAmount: { fontSize: FontSize.md, color: Colors.text, ...font('600') },
 });

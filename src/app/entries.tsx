@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { groupByDay } from '@/lib/graph';
 import { useBudget } from '@/lib/store';
@@ -90,9 +90,9 @@ function dayLabel(date: Date): string {
 
 const styles = StyleSheet.create({
   totalRow: { justifyContent: 'space-between', paddingBottom: Spacing.sm },
-  total: { fontSize: FontSize.md, fontWeight: '700', color: Colors.text },
+  total: { fontSize: FontSize.md, ...font('700'), color: Colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
   emoji: { fontSize: 18, width: 26, textAlign: 'center' },
-  description: { fontSize: FontSize.md, color: Colors.text, fontWeight: '500' },
-  amount: { fontSize: FontSize.md, color: Colors.text, fontWeight: '600' },
+  description: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
+  amount: { fontSize: FontSize.md, color: Colors.text, ...font('600') },
 });

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import type { Recommendation } from '@/lib/types';
 
 import { Button, Card, Muted, Pill } from './ui';
@@ -45,7 +45,7 @@ export function RecommendationCard({
 const styles = StyleSheet.create({
   card: { gap: Spacing.sm },
   header: { flexDirection: 'row', gap: Spacing.sm },
-  title: { fontSize: FontSize.md, fontWeight: '600', color: Colors.text, lineHeight: 22 },
+  title: { fontSize: FontSize.md, ...font('600'), color: Colors.text, lineHeight: 22 },
   actions: { flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.xs },
   actionButton: { paddingVertical: 8 },
 });

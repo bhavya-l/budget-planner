@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Fonts, Radius, Spacing, Tracking, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { PERIODS, type GraphPoint, type GraphSeries, type Period, type PeriodWindow } from '@/lib/graph';
+
+/** Guide lines need a touch more contrast than the hairline token on a tinted card. */
+const GRID = 'rgba(64,64,64,0.14)';
 
 /**
  * Overall-budget line graph.
@@ -76,21 +79,21 @@ export function BudgetGraph({
                 x2={width - pad.right}
                 y1={py(g)}
                 y2={py(g)}
-                stroke={Colors.border}
+                stroke={GRID}
                 strokeWidth={1}
               />
             ))}
             {guides.map((g) => (
-              <SvgText key={`l${g}`} x={pad.left - 6} y={py(g) + 4} fontSize={10} fill={Colors.textMuted} textAnchor="end">
+              <SvgText key={`l${g}`} x={pad.left - 6} y={py(g) + 4} fontSize={10} fontFamily={Fonts['500']} fill={Colors.textMuted} textAnchor="end">
                 {formatMoney(Math.round(g))}
               </SvgText>
             ))}
 
             {/* x-axis labels */}
-            <SvgText x={pad.left} y={height - 6} fontSize={10} fill={Colors.textMuted}>
+            <SvgText x={pad.left} y={height - 6} fontSize={10} fontFamily={Fonts['500']} fill={Colors.textMuted}>
               {window.axisStart}
             </SvgText>
-            <SvgText x={width - pad.right} y={height - 6} fontSize={10} fill={Colors.textMuted} textAnchor="end">
+            <SvgText x={width - pad.right} y={height - 6} fontSize={10} fontFamily={Fonts['500']} fill={Colors.textMuted} textAnchor="end">
               {window.axisEnd}
             </SvgText>
 
@@ -100,7 +103,7 @@ export function BudgetGraph({
               x2={px(series.nowX)}
               y1={pad.top}
               y2={pad.top + innerH}
-              stroke={Colors.border}
+              stroke={GRID}
               strokeWidth={1}
               strokeDasharray="2 3"
             />
@@ -162,17 +165,17 @@ function LegendItem({
 const styles = StyleSheet.create({
   toggle: {
     flexDirection: 'row',
-    backgroundColor: Colors.background,
-    borderRadius: Radius.sm,
+    backgroundColor: Colors.surfaceStrong,
+    borderRadius: Radius.pill,
     padding: 3,
     alignSelf: 'flex-start',
   },
-  toggleItem: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: 6 },
-  toggleItemActive: { backgroundColor: Colors.surface },
-  toggleLabel: { fontSize: FontSize.sm, color: Colors.textMuted, fontWeight: '500' },
-  toggleLabelActive: { color: Colors.text, fontWeight: '600' },
+  toggleItem: { paddingVertical: 7, paddingHorizontal: 16, borderRadius: Radius.pill },
+  toggleItemActive: { backgroundColor: Colors.background },
+  toggleLabel: { fontSize: FontSize.sm, color: Colors.textMuted, ...font('500'), letterSpacing: Tracking.ui },
+  toggleLabelActive: { color: Colors.text, ...font('600') },
   legend: { flexDirection: 'row', gap: Spacing.lg, flexWrap: 'wrap' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 18, height: 0, borderTopWidth: 2 },
-  legendLabel: { fontSize: FontSize.xs, color: Colors.textMuted },
+  legendLabel: { ...font('500'), fontSize: FontSize.xs, color: Colors.textMuted, letterSpacing: Tracking.ui },
 });

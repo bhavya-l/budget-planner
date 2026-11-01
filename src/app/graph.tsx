@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { OverallGraph, useBudgetSeries } from '@/components/OverallGraph';
 import { Button, Card, Divider, Muted, Pill, ProgressBar, Row, Screen, SectionHeader, statusColor } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import type { Period } from '@/lib/graph';
 import { useBudget } from '@/lib/store';
@@ -77,10 +77,10 @@ export default function GraphScreen() {
 }
 
 const styles = StyleSheet.create({
-  windowLabel: { fontSize: FontSize.lg, fontWeight: '600', color: Colors.text },
+  windowLabel: { fontSize: FontSize.lg, ...font('600'), color: Colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
   emoji: { fontSize: 20, width: 28, textAlign: 'center' },
-  name: { fontSize: FontSize.md, fontWeight: '500', color: Colors.text },
-  amount: { fontSize: FontSize.sm, fontWeight: '600', color: Colors.text },
-  of: { color: Colors.textMuted, fontWeight: '400' },
+  name: { fontSize: FontSize.md, ...font('500'), color: Colors.text },
+  amount: { fontSize: FontSize.sm, ...font('600'), color: Colors.text },
+  of: { color: Colors.textMuted, ...font('400') },
 });

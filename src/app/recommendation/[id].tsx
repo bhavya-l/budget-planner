@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Body, Button, Card, Muted, Pill, Row, Screen, SectionHeader, Subtitle } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 
@@ -108,6 +108,6 @@ export default function RecommendationDetailScreen() {
 const styles = StyleSheet.create({
   bullet: { color: Colors.textMuted, fontSize: FontSize.md },
   changeRow: { gap: Spacing.xs, paddingVertical: Spacing.xs },
-  changeName: { fontSize: FontSize.md, color: Colors.text, fontWeight: '500' },
-  changeNew: { fontSize: FontSize.md, color: Colors.text, fontWeight: '600' },
+  changeName: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
+  changeNew: { fontSize: FontSize.md, color: Colors.text, ...font('600') },
 });

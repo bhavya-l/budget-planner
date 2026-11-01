@@ -3,7 +3,7 @@ import Slider from '@react-native-community/slider';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card, Divider, Muted, Row, Screen, SectionHeader } from '@/components/ui';
-import { Colors, FontSize, Spacing } from '@/constants/theme';
+import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { useBudget } from '@/lib/store';
 
 /**
@@ -80,5 +80,5 @@ function PrefRow({
 
 const styles = StyleSheet.create({
   prefRow: { paddingVertical: Spacing.md, gap: Spacing.md },
-  prefLabel: { fontSize: FontSize.md, color: Colors.text, fontWeight: '500' },
+  prefLabel: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
 });

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { Body, Card, Muted } from './ui';
-import { Colors } from '@/constants/theme';
+import { Colors, font } from '@/constants/theme';
 import { formatRelative } from '@/lib/format';
 import { useBudget } from '@/lib/store';
 import type { AppNotification } from '@/lib/types';
@@ -29,11 +29,11 @@ export function NotificationList({ onOpen, notifications, showNextSteps = false 
       return <View key={n.id} style={{ flexDirection: 'row', gap: 12, paddingVertical: 12 }}>
       <Ionicons name={n.type === 'limit' ? 'speedometer-outline' : 'bulb-outline'} size={22} color={Colors.primary} />
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={{ color: Colors.text, fontWeight: n.read ? '500' : '700', fontSize: 16 }}>{n.title}{!n.read ? ' (New)' : ''}</Text>
+        <Text style={{ color: Colors.text, ...font(n.read ? '500' : '700'), fontSize: 16 }}>{n.title}{!n.read ? ' (New)' : ''}</Text>
         <Muted>{n.body}</Muted>
-        <Text accessibilityLabel={new Date(n.date).toLocaleString()} style={{ color: Colors.textMuted }}>{formatRelative(n.date)} - {new Date(n.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
+        <Text accessibilityLabel={new Date(n.date).toLocaleString()} style={{ color: Colors.textMuted, ...font('500'), fontSize: 13 }}>{formatRelative(n.date)} - {new Date(n.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${n.title}`} onPress={() => open(n)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: Colors.primary }}>{n.categoryId ? 'Review category' : 'Review suggestion'}</Text>
+          <Text style={{ color: Colors.primary, ...font('600') }}>{n.categoryId ? 'Review category' : 'Review suggestion'}</Text>
         </Pressable>
         {showNextSteps && n.type === 'limit' ? <>
           <Muted>{category?.elasticity === 'elastic'
@@ -45,15 +45,15 @@ export function NotificationList({ onOpen, notifications, showNextSteps = false 
               dispatch({ type: 'MARK_NOTIFICATION_READ', notificationId: item.id }));
             onOpen?.();
             router.push({ pathname: '/recommendation/[id]', params: { id: recommendation.id } });
-          }}><Text style={{ color: Colors.primary }}>Review related suggestion</Text></Pressable> : null}
+          }}><Text style={{ color: Colors.primary, ...font('600') }}>Review related suggestion</Text></Pressable> : null}
           {category?.elasticity === 'elastic' ? <Pressable accessibilityRole="button" accessibilityLabel={`Explore budget options for ${category.name}`} style={{ minHeight: 44, justifyContent: 'center' }} onPress={() => {
             dispatch({ type: 'MARK_NOTIFICATION_READ', notificationId: n.id });
             onOpen?.();
             router.push({ pathname: '/what-if', params: { focus: category.id } });
-          }}><Text style={{ color: Colors.primary }}>Explore budget options</Text></Pressable> : null}
+          }}><Text style={{ color: Colors.primary, ...font('600') }}>Explore budget options</Text></Pressable> : null}
         </> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={`Dismiss ${n.title}`} onPress={() => dispatch({ type: 'DISMISS_NOTIFICATION', notificationId: n.id })} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: Colors.textMuted }}>Dismiss</Text>
+          <Text style={{ color: Colors.textMuted, ...font('500') }}>Dismiss</Text>
         </Pressable>
       </View>
     </View>;
