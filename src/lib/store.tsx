@@ -39,6 +39,7 @@ export type Action =
   | { type: 'DISMISS_NOTIFICATION'; notificationId: string }
   | { type: 'SET_RECOMMENDATIONS'; recommendations: Recommendation[] }
   | { type: 'SET_TRANSACTION_CATEGORY'; transactionId: string; categoryId: string }
+  | { type: 'ADD_CATEGORY'; category: Category }
   | { type: 'SET_CATEGORY_BUDGET'; categoryId: string; budget: number }
   | { type: 'APPLY_BUDGET_CHANGES'; changes: BudgetChange[] }
   | { type: 'SET_RECOMMENDATION_STATUS'; recommendationId: string; status: Recommendation['status'] }
@@ -76,6 +77,10 @@ function reduceAction(state: AppState, action: Action): AppState {
             : t,
         ),
       };
+
+    case 'ADD_CATEGORY':
+      if (state.categories.some((c) => c.id === action.category.id)) return state;
+      return { ...state, categories: [...state.categories, action.category] };
 
     case 'SET_CATEGORY_BUDGET':
       return {

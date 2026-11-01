@@ -1,134 +1,217 @@
 import { useRouter } from 'expo-router';
+import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Button, Card, Muted, Screen } from '@/components/ui';
-import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
-import { classifyPurchase, type ClassificationResult } from '@/lib/purchaseClassification';
-import { getCategories } from '@/lib/categories';
-import type { Category } from '@/lib/types';
+import { CategoryPicker } from '@/components/CategoryPicker';
+import { Button, Muted, Row, Screen } from '@/components/ui';
+import { Colors, ControlHeight, FontSize, Radius, Spacing, Tracking, font } from '@/constants/theme';
+import { formatMoney } from '@/lib/format';
+import { classifyPurchase } from '@/lib/purchaseClassification';
+import { newId, useBudget } from '@/lib/store';
 
-/** Classify a draft; amount extraction and transaction saving are separate steps. */
+/**
+ * Add an entry: amount, name, category. Saves straight into the store.
+ *
+ * The category field is a picker over the budget's existing categories with
+ * a "New category" option. When a classification backend is configured
+ * (EXPO_PUBLIC_CLASSIFICATION_URL), a "Suggest" link appears next to the
+ * category field that asks the service for a guess based on the name.
+ */
 export default function AddExpenseScreen() {
   const router = useRouter();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [categoryError, setCategoryError] = useState<string | null>(null);
-  const [categoryRefresh, setCategoryRefresh] = useState(0);
-  const [text, setText] = useState('');
-  const [result, setResult] = useState<ClassificationResult | null>(null);
+  const { state, dispatch, categoryById } = useBudget();
+
+  const [amount, setAmount] = useState('');
+  const [name, setName] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const activeRequest = useRef<AbortController | null>(null);
+
+  // Optional backend suggestion.
   const endpoint = process.env.EXPO_PUBLIC_CLASSIFICATION_URL;
+  const canSuggest = !!endpoint?.trim();
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestNote, setSuggestNote] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
 
-  useEffect(() => () => activeRequest.current?.abort(), []);
-  useEffect(() => {
-    const controller = new AbortController();
-    setCategoryError(null);
-    getCategories(process.env.EXPO_PUBLIC_CATEGORIES_URL, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setCategories(items); })
-      .catch(() => {
-        if (!controller.signal.aborted) setCategoryError('Category details are unavailable.');
-      });
-    return () => controller.abort();
-  }, [categoryRefresh]);
+  const parsedAmount = parseAmount(amount);
+  const canSave = parsedAmount !== null && parsedAmount > 0 && name.trim().length > 0 && categoryId !== null;
 
-  const classify = async () => {
-    if (activeRequest.current || !text.trim()) return;
+  const suggest = async () => {
+    if (!canSuggest || !name.trim() || suggesting) return;
+    request.current?.abort();
     const controller = new AbortController();
-    activeRequest.current = controller;
-    setLoading(true);
-    setResult(null);
-    setError(null);
+    request.current = controller;
+    setSuggesting(true);
+    setSuggestNote(null);
     try {
-      const suggestion = await classifyPurchase(text, endpoint, controller.signal);
-      if (!controller.signal.aborted) setResult(suggestion);
+      const result = await classifyPurchase(name, endpoint, controller.signal);
+      if (controller.signal.aborted) return;
+      if (result.categoryId && categoryById(result.categoryId)) {
+        setCategoryId(result.categoryId);
+        setSuggestNote(`Suggested ${categoryById(result.categoryId)?.name} (${Math.round(result.confidence * 100)}% sure). Change it if that's wrong.`);
+      } else {
+        setSuggestNote('Not sure about this one — pick a category below.');
+      }
     } catch (cause) {
       if (!controller.signal.aborted) {
-        setError(cause instanceof Error ? cause.message : 'Couldn’t classify this purchase. Please try again.');
+        setSuggestNote(cause instanceof Error ? cause.message : 'Could not get a suggestion.');
       }
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
-      if (activeRequest.current === controller) activeRequest.current = null;
+      if (!controller.signal.aborted) setSuggesting(false);
+      if (request.current === controller) request.current = null;
     }
   };
 
-  const changeText = (value: string) => {
-    activeRequest.current?.abort();
-    activeRequest.current = null;
-    setLoading(false);
-    setText(value);
-    setResult(null);
-    setError(null);
+  const save = () => {
+    if (parsedAmount === null || parsedAmount <= 0) {
+      setError('Enter an amount greater than $0.');
+      return;
+    }
+    if (!name.trim()) {
+      setError('Give the entry a name.');
+      return;
+    }
+    if (!categoryId) {
+      setError('Pick a category.');
+      return;
+    }
+    dispatch({
+      type: 'UPSERT_TRANSACTION',
+      transaction: {
+        id: newId('t'),
+        description: name.trim(),
+        amount: parsedAmount,
+        categoryId,
+        date: new Date().toISOString(),
+        confidence: 1,
+        confirmed: true,
+      },
+    });
+    router.back();
   };
-  const suggestedCategory = categories.find((category) => category.id === result?.categoryId);
+
+  const selected = categoryId ? categoryById(categoryId) : undefined;
 
   return (
     <Screen>
-      <Muted>Describe it in one line. Include the amount.</Muted>
-      <TextInput
-        autoFocus
-        accessibilityLabel="Purchase description"
-        value={text}
-        onChangeText={changeText}
-        placeholder='e.g. "coffee at starbucks 5.40"'
-        placeholderTextColor={Colors.textMuted}
-        style={styles.input}
-        returnKeyType="done"
-      />
-      <Muted>
-        {endpoint?.trim()
-          ? 'Classify sends this description to our service and TypeSafe AI to suggest a category using your current categories. Nothing is saved.'
-          : 'Purchase classification isn’t available yet. Text entered here won’t be saved.'}
-      </Muted>
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-      {categoryError || (result?.categoryId && !suggestedCategory) ? (
-        <>
-          {categoryError ? <Muted>{categoryError}</Muted> : null}
-          <Button label="Reload categories" variant="ghost" onPress={() => setCategoryRefresh((value) => value + 1)} />
-        </>
-      ) : null}
-      {result ? (
-        <Card>
-          <Muted>{result.categoryId !== null ? 'Suggested category' : 'More detail needed'}</Muted>
-          <Text style={styles.result}>
-            {suggestedCategory
-              ? `${suggestedCategory.emoji} ${suggestedCategory.name}`
-              : result.categoryId !== null
-                ? 'Category details are unavailable. Reload categories to see the suggestion.'
-                : 'Describe one purchase and what it was for, then try again.'}
-          </Text>
-          <Muted>
-            {result.categoryId !== null ? `Category confidence: ${Math.round(result.confidence * 100)}%. ` : ''}
-            This purchase has not been saved.
-          </Muted>
-        </Card>
+      <Field label="Amount">
+        <Row style={styles.input}>
+          <Text style={styles.currency}>$</Text>
+          <TextInput
+            autoFocus
+            accessibilityLabel="Amount"
+            value={amount}
+            onChangeText={(v) => {
+              setAmount(v);
+              setError(null);
+            }}
+            placeholder="0.00"
+            placeholderTextColor={Colors.textTertiary}
+            keyboardType="decimal-pad"
+            style={[styles.inlineInput, styles.amountText]}
+          />
+        </Row>
+      </Field>
+
+      <Field label="Name">
+        <TextInput
+          accessibilityLabel="Entry name"
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            setError(null);
+            setSuggestNote(null);
+          }}
+          placeholder="e.g. Coffee with Sam"
+          placeholderTextColor={Colors.textTertiary}
+          style={[styles.input, styles.textInput]}
+          returnKeyType="done"
+        />
+      </Field>
+
+      <Field
+        label="Category"
+        trailing={
+          canSuggest ? (
+            <Pressable onPress={suggest} disabled={!name.trim() || suggesting} hitSlop={6}>
+              <Text style={[styles.suggest, (!name.trim() || suggesting) && { opacity: 0.4 }]}>
+                {suggesting ? 'Suggesting…' : 'Suggest from name'}
+              </Text>
+            </Pressable>
+          ) : undefined
+        }>
+        <CategoryPicker
+          value={categoryId}
+          onChange={(id) => {
+            setCategoryId(id);
+            setError(null);
+          }}
+        />
+        {suggestNote ? <Muted>{suggestNote}</Muted> : null}
+      </Field>
+
+      {error ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {error}
+        </Text>
       ) : null}
 
       <View style={{ flex: 1 }} />
-      <Button
-        label={loading ? 'Classifying…' : 'Classify purchase'}
-        onPress={classify}
-        disabled={loading || !text.trim() || !endpoint?.trim()}
-      />
-      <Button label="Cancel" variant="ghost" onPress={() => {
-        activeRequest.current?.abort();
-        router.back();
-      }} />
+
+      {canSave && selected ? (
+        <Muted style={{ textAlign: 'center' }}>
+          {formatMoney(parsedAmount)} · {name.trim()} · {selected.emoji} {selected.name}
+        </Muted>
+      ) : null}
+      <Button label="Save entry" onPress={save} disabled={!canSave} />
+      <Button label="Cancel" variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
 }
 
+function Field({
+  label,
+  trailing,
+  children,
+}: {
+  label: string;
+  trailing?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={{ gap: Spacing.sm }}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.label}>{label}</Text>
+        {trailing}
+      </Row>
+      {children}
+    </View>
+  );
+}
+
+/** Accepts "12", "12.5", "$12.50", "12,50". */
+function parseAmount(raw: string): number | null {
+  const cleaned = raw.replace(/[$\s]/g, '').replace(',', '.');
+  if (!cleaned) return null;
+  const n = Number(cleaned);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(n * 100) / 100;
+}
+
 const styles = StyleSheet.create({
-  error: { color: Colors.text, fontSize: FontSize.sm },
-  result: { color: Colors.text, fontSize: FontSize.md, fontWeight: '600' },
+  label: { ...font('600'), fontSize: FontSize.sm, color: Colors.text, letterSpacing: Tracking.ui },
   input: {
-    fontSize: FontSize.lg,
-    color: Colors.text,
+    height: ControlHeight + 8,
+    paddingHorizontal: Spacing.lg + 4,
+    borderRadius: Radius.pill,
     backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: Radius.md,
-    padding: Spacing.lg,
   },
+  textInput: { ...font('500'), fontSize: FontSize.md, color: Colors.text, letterSpacing: Tracking.ui },
+  inlineInput: { ...font('500'), flex: 1, fontSize: FontSize.md, color: Colors.text, height: '100%' },
+  amountText: { ...font('600'), fontSize: FontSize.lg },
+  currency: { ...font('600'), fontSize: FontSize.lg, color: Colors.textMuted },
+  suggest: { ...font('600'), fontSize: FontSize.sm, color: Colors.text, letterSpacing: Tracking.ui, textDecorationLine: 'underline' },
+  error: { ...font('500'), fontSize: FontSize.sm, color: Colors.approaching, letterSpacing: Tracking.ui },
 });

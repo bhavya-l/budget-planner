@@ -1,8 +1,19 @@
+import {
+  InterTight_400Regular,
+  InterTight_500Medium,
+  InterTight_600SemiBold,
+  InterTight_700Bold,
+  useFonts,
+} from '@expo-google-fonts/inter-tight';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { BudgetProvider, useBudget } from '@/lib/store';
+
+SplashScreen.preventAutoHideAsync();
 
 /**
  * Root navigator.
@@ -28,6 +39,8 @@ function RootNavigator() {
         headerStyle: { backgroundColor: Colors.background },
         headerShadowVisible: false,
         headerTintColor: Colors.text,
+        headerTitleStyle: { fontFamily: Fonts['600'], fontSize: 17 },
+        headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: Colors.background },
       }}>
       <Stack.Protected guard={!onboarded}>
@@ -48,7 +61,7 @@ function RootNavigator() {
         <Stack.Screen name="alerts" options={{ title: 'Alerts' }} />
         <Stack.Screen
           name="add-expense"
-          options={{ presentation: 'modal', title: 'Add expense' }}
+          options={{ presentation: 'modal', title: 'Add an entry' }}
         />
         <Stack.Screen
           name="review-expense"
@@ -63,6 +76,21 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    InterTight_400Regular,
+    InterTight_500Medium,
+    InterTight_600SemiBold,
+    InterTight_700Bold,
+  });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) SplashScreen.hideAsync();
+  }, [fontsLoaded, fontError]);
+
+  // Keep the splash up until fonts are in; on a font error fall through so the
+  // app still renders with system fonts rather than hanging.
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <BudgetProvider>
       <StatusBar style="dark" />
