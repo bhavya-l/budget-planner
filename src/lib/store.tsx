@@ -1,18 +1,17 @@
+import { getCategories, saveCategories, type CategorySnapshot } from './categories';
 import { loadBudget, saveBudget } from './persistence';
-import { AppState as NativeAppState, Text } from 'react-native';
+import { AppState as NativeAppState, Text, View, Button } from 'react-native';
 import { monthlySpending, reconcileNotifications, visibleNotifications } from './notifications';
-import React, { createContext, useContext, useMemo, useReducer, useEffect, useState } from 'react';
+import React, { createContext, useContext, useMemo, useReducer, useEffect, useState, useRef, useCallback } from 'react';
 
 import {
   defaultSettings,
-  seedCategories,
   seedGoals,
   seedRecommendations,
   seedTransactions,
 } from './mockData';
 import type {
   AppNotification,
-  BudgetChange,
   Category,
   Goal,
   Recommendation,
@@ -24,6 +23,8 @@ import type {
 
 export interface AppState {
   categories: Category[];
+  categoryRevision?: number;
+  categoriesMigrated?: boolean;
   transactions: Transaction[];
   recommendations: Recommendation[];
   notifications: AppNotification[];
@@ -39,9 +40,7 @@ export type Action =
   | { type: 'DISMISS_NOTIFICATION'; notificationId: string }
   | { type: 'SET_RECOMMENDATIONS'; recommendations: Recommendation[] }
   | { type: 'SET_TRANSACTION_CATEGORY'; transactionId: string; categoryId: string }
-  | { type: 'ADD_CATEGORY'; category: Category }
-  | { type: 'SET_CATEGORY_BUDGET'; categoryId: string; budget: number }
-  | { type: 'APPLY_BUDGET_CHANGES'; changes: BudgetChange[] }
+  | { type: 'SYNC_CATEGORIES'; snapshot: CategorySnapshot }
   | { type: 'SET_RECOMMENDATION_STATUS'; recommendationId: string; status: Recommendation['status'] }
   | { type: 'MARK_NOTIFICATION_READ'; notificationId: string }
   | { type: 'MARK_ALL_NOTIFICATIONS_READ' }
@@ -52,7 +51,7 @@ export type Action =
   | { type: 'RESET' };
 
 export const initialState: AppState = {
-  categories: seedCategories,
+  categories: [],
   transactions: seedTransactions,
   recommendations: seedRecommendations,
   notifications: [],
@@ -78,27 +77,8 @@ function reduceAction(state: AppState, action: Action): AppState {
         ),
       };
 
-    case 'ADD_CATEGORY':
-      if (state.categories.some((c) => c.id === action.category.id)) return state;
-      return { ...state, categories: [...state.categories, action.category] };
-
-    case 'SET_CATEGORY_BUDGET':
-      return {
-        ...state,
-        categories: state.categories.map((c) =>
-          c.id === action.categoryId ? { ...c, budget: Math.max(0, action.budget) } : c,
-        ),
-      };
-
-    case 'APPLY_BUDGET_CHANGES': {
-      const deltaById = new Map(action.changes.map((c) => [c.categoryId, c.delta]));
-      return {
-        ...state,
-        categories: state.categories.map((c) =>
-          deltaById.has(c.id) ? { ...c, budget: Math.max(0, c.budget + (deltaById.get(c.id) ?? 0)) } : c,
-        ),
-      };
-    }
+    case 'SYNC_CATEGORIES':
+      return { ...state, categories: action.snapshot.categories, categoryRevision: action.snapshot.revision, categoriesMigrated: true };
 
     case 'SET_RECOMMENDATION_STATUS':
       return {
@@ -141,7 +121,7 @@ function reduceAction(state: AppState, action: Action): AppState {
       };
 
     case 'RESET':
-      return initialState;
+      return { ...initialState, categories: state.categories, categoryRevision: state.categoryRevision, categoriesMigrated: state.categoriesMigrated };
 
     default:
       return state;
@@ -157,6 +137,9 @@ export function reducer(state: AppState, action: Action, now = new Date()): AppS
 interface BudgetContextValue {
   state: AppState;
   dispatch: React.Dispatch<Action>;
+  saveCategoryList: (categories: Category[]) => Promise<void>;
+  refreshCategories: () => Promise<CategorySnapshot>;
+  categoriesSaving: boolean;
   /** Derived helpers used across screens. */
   spentByCategory: Record<string, number>;
   totalSpent: number;
@@ -170,11 +153,70 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer((current: AppState, action: Action) => reducer(current, action), initialState);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  const [categoryRequests, setCategoryRequests] = useState(0);
+  const categoriesRefreshing = categoryRequests > 0;
+  const [categoriesSaving, setCategoriesSaving] = useState(false);
+  const [migration, setMigration] = useState<CategorySnapshot | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const saving = useRef(false);
+  const refreshVersion = useRef(0);
+  const endpoint = process.env.EXPO_PUBLIC_CATEGORIES_URL;
+  const refreshCategories = useCallback(async () => {
+    if (saving.current) throw new Error('Wait for the category save to finish.');
+    const version = ++refreshVersion.current;
+    setCategoryRequests(count => count + 1);
+    try {
+      const snapshot = await getCategories(endpoint);
+      // Don't let a delayed refresh replace a save that started in the meantime.
+      if (saving.current || version !== refreshVersion.current) return snapshot;
+      const current = stateRef.current;
+      if ((!current.categoriesMigrated && current.categories.length &&
+          JSON.stringify(current.categories) !== JSON.stringify(snapshot.categories)) ||
+          current.categories.some(c => !snapshot.categories.some(remote => remote.id === c.id))) {
+        setMigration(snapshot);
+      } else {
+        setMigration(null);
+        stateRef.current = { ...current, categories: snapshot.categories, categoryRevision: snapshot.revision, categoriesMigrated: true };
+        dispatch({ type: 'SYNC_CATEGORIES', snapshot });
+      }
+      setCategoryError('');
+      return snapshot;
+    } catch (cause) {
+      if (version === refreshVersion.current) {
+        setCategoryError(cause instanceof Error ? cause.message : 'Could not load categories.');
+      }
+      throw cause;
+    } finally {
+      setCategoryRequests(count => count - 1);
+    }
+  }, [endpoint]);
+  const saveCategoryList = useCallback(async (categories: Category[]) => {
+    if (saving.current) throw new Error('A category save is already in progress.');
+    const revision = state.categoryRevision;
+    if (!revision) throw new Error('Load the shared categories before saving.');
+    refreshVersion.current += 1;
+    saving.current = true;
+    setCategoriesSaving(true);
+    try {
+      const snapshot = await saveCategories(endpoint, { revision, categories });
+      stateRef.current = { ...stateRef.current, categories: snapshot.categories, categoryRevision: snapshot.revision, categoriesMigrated: true };
+      dispatch({ type: 'SYNC_CATEGORIES', snapshot });
+      setCategoryError('');
+    } catch (cause) {
+      setCategoryError(cause instanceof Error ? cause.message : 'Could not save categories.');
+      throw cause;
+    } finally {
+      saving.current = false;
+      setCategoriesSaving(false);
+    }
+  }, [endpoint, state.categoryRevision]);
   useEffect(() => {
     let active = true;
     loadBudget().then(saved => {
       if (!active) return;
-      if (saved) dispatch({ type: 'HYDRATE', state: saved });
+      if (saved) { stateRef.current = saved; dispatch({ type: 'HYDRATE', state: saved }); }
       else dispatch({ type: 'RECONCILE' });
     }).catch(() => { if (active) setStorageError('Saved data could not be loaded. Reload to retry.'); })
       .finally(() => { if (active) setReady(true); });
@@ -185,12 +227,18 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     saveBudget(state).catch(() => setStorageError('Changes could not be saved. Keep this session open and reload after storage is available.'));
   }, [ready, state, storageError]);
   useEffect(() => {
+    if (ready && !storageError) void refreshCategories().catch(() => {});
+  }, [ready, storageError, refreshCategories]);
+  useEffect(() => {
     const timer = setInterval(() => dispatch({ type: 'RECONCILE' }), 60000);
     const subscription = NativeAppState.addEventListener('change', status => {
-      if (status === 'active') dispatch({ type: 'RECONCILE' });
+      if (status === 'active') {
+        dispatch({ type: 'RECONCILE' });
+        if (ready && !saving.current) void refreshCategories().catch(() => {});
+      }
     });
     return () => { clearInterval(timer); subscription.remove(); };
-  }, []);
+  }, [ready, refreshCategories]);
 
   const value = useMemo<BudgetContextValue>(() => {
     const spentByCategory = monthlySpending(state.transactions, new Date());
@@ -199,18 +247,53 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     return {
       state: { ...state, notifications: visibleNotifications(state.notifications) },
       dispatch,
+      saveCategoryList, refreshCategories, categoriesSaving,
       spentByCategory,
       totalSpent,
       totalBudget,
       categoryById: (id) => state.categories.find((c) => c.id === id),
     };
-  }, [state]);
+  }, [state, saveCategoryList, refreshCategories, categoriesSaving]);
 
+  const importSaved = async () => {
+    if (!migration || saving.current) return;
+    refreshVersion.current += 1;
+    saving.current = true;
+    setCategoriesSaving(true);
+    try {
+      const local = new Map(state.categories.map(c => [c.id, c]));
+      const categories = migration.categories.map(c => local.get(c.id) ?? c);
+      categories.push(...state.categories.filter(c => !migration.categories.some(remote => remote.id === c.id)));
+      const snapshot = await saveCategories(endpoint, { revision: migration.revision, categories });
+      stateRef.current = { ...state, categories: snapshot.categories, categoryRevision: snapshot.revision, categoriesMigrated: true };
+      dispatch({ type: 'SYNC_CATEGORIES', snapshot });
+      setMigration(null);
+      setCategoryError('');
+    } catch (cause) {
+      setCategoryError(cause instanceof Error ? cause.message : 'Could not import categories.');
+    } finally { saving.current = false; setCategoriesSaving(false); }
+  };
   if (!ready) return <Text accessibilityRole="progressbar">Loading your budget...</Text>;
+  if (migration) return <View style={{ padding: 24, gap: 16, flex: 1, justifyContent: 'center' }}>
+    <Text>Your saved categories differ from the shared list. Importing keeps your saved names and budgets and makes them available to Jev and other apps using this backend.</Text>
+    {categoryError ? <Text accessibilityRole="alert">{categoryError}</Text> : null}
+    <Button title={categoriesSaving ? 'Importing…' : 'Import saved categories'} disabled={categoriesSaving} onPress={() => void importSaved()} />
+    <Button title="Use shared names and budgets" disabled={categoriesSaving || state.categories.some(c => !migration.categories.some(remote => remote.id === c.id))} onPress={() => {
+      dispatch({ type: 'SYNC_CATEGORIES', snapshot: migration }); setMigration(null); setCategoryError('');
+    }} />
+    <Button title={categoriesRefreshing ? "Refreshing…" : "Refresh shared list"} disabled={categoriesSaving || categoriesRefreshing} onPress={() => void refreshCategories().catch(() => {})} />
+  </View>;
+  if (!state.categories.length) return <View style={{ padding: 24 }}>
+    <Text>{categoryError || 'Loading shared categories…'}</Text>
+    <Button title={categoriesRefreshing ? "Refreshing…" : "Retry"} disabled={categoriesRefreshing} onPress={() => void refreshCategories().catch(() => {})} />
+  </View>;
   return <BudgetContext.Provider value={value}>
     {storageError ? <Text accessibilityRole="alert">{storageError}</Text> : null}
+    {categoryError ? <View><Text accessibilityRole="alert">Categories may be out of date. {categoryError}</Text>
+      <Button title={categoriesRefreshing ? "Refreshing…" : "Refresh categories"} disabled={categoriesRefreshing || categoriesSaving} onPress={() => void refreshCategories().catch(() => {})} /></View> : null}
     {children}
   </BudgetContext.Provider>;
+
 }
 
 export function useBudget(): BudgetContextValue {

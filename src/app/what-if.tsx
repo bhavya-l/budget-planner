@@ -19,8 +19,9 @@ import { useBudget } from '@/lib/store';
 export default function WhatIfScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ focus?: string; fromRecommendation?: string }>();
-  const { state, dispatch, spentByCategory } = useBudget();
+  const { state, dispatch, spentByCategory, saveCategoryList, categoriesSaving } = useBudget();
 
+  const [saveError, setSaveError] = useState('');
   const goal = state.goals[0];
   const baseline = useMemo(
     () => Object.fromEntries(state.categories.map((c) => [c.id, c.budget])) as Record<string, number>,
@@ -56,8 +57,15 @@ export default function WhatIfScreen() {
   const changed = state.categories.filter((c) => draft[c.id] !== baseline[c.id]);
   const dirty = changed.length > 0;
 
-  const apply = () => {
-    changed.forEach((c) => dispatch({ type: 'SET_CATEGORY_BUDGET', categoryId: c.id, budget: draft[c.id] }));
+  const apply = async () => {
+    if (categoriesSaving) return;
+    setSaveError('');
+    try {
+      await saveCategoryList(state.categories.map(c => ({ ...c, budget: draft[c.id] ?? c.budget })));
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'Could not save plan.');
+      return;
+    }
     if (goal && freed !== 0) {
       dispatch({ type: 'UPDATE_GOAL', goalId: goal.id, patch: { monthlyContribution: draftGoalMonthly } });
     }
@@ -175,9 +183,10 @@ export default function WhatIfScreen() {
         </Muted>
       </Card>
 
+      {saveError ? <Text accessibilityRole="alert">{saveError}</Text> : null}
       <Row>
         <Button label="Reset" variant="secondary" onPress={() => setDraft(baseline)} disabled={!dirty} style={{ flex: 1 }} />
-        <Button label="Apply plan" onPress={apply} disabled={!dirty} style={{ flex: 2 }} />
+        <Button label={categoriesSaving ? "Saving…" : "Apply plan"} onPress={apply} disabled={!dirty || categoriesSaving} style={{ flex: 2 }} />
       </Row>
     </Screen>
   );

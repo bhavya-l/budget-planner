@@ -1,5 +1,10 @@
 # Jev classification backend
 
+The backend also provides a shared Ollama generation client for new features.
+See [local LLM setup and teammate integration examples](LOCAL_LLM.md).
+It supports text and validated Pydantic responses; feature prompts and routes
+remain in their respective modules.
+
 A minimal Python 3.11+ / FastAPI backend for the purchase-classification flow.
 
 ```text
@@ -7,8 +12,8 @@ backend/
   app/
     __init__.py
     main.py             FastAPI app, settings, CORS, router registration
-    category.py         GET /api/categories and shared category loader
-    mock_categories.json  temporary editable demo categories
+    category.py         GET/PUT /api/categories and persistent shared store
+    default_categories.json  initial category list (seeded once)
     classification.py   POST /api/classify and text-only request/response models
   .env.example          server-side configuration template
   pyproject.toml        Python dependencies
@@ -34,17 +39,13 @@ Configuration loads from `backend/.env`; environment variables override it.
 
 ## Current scope
 
-`GET /api/categories` returns seven mock categories in the frontend's `Category[]`
-shape, matching the existing demo category IDs. `POST /api/classify` accepts only `{ "text": "..." }` and defines
-`{ "categoryId": "...", "confidence": 0.75 }` as its successful response shape.
-A null category ID means clarification is needed.
+`GET /api/categories` returns `{ revision, categories }` from the persistent shared
+SQLite store. `PUT /api/categories` saves additions/edits with revision conflict
+checks. The frontend and Jev use this same list. See [category API and migration](CATEGORIES.md).
 
-Both routes call `category.load_categories()` directly. It reads and validates
-`app/mock_categories.json` on each call, so editing that file updates both paths.
-This is shared demo data, not per-user storage. Classification sends the purchase
-text as Jev's `state`, using every category ID/name as Choice `criteria` and
-`model: "jev-latest"`. It validates the provider answer and returns the selected
-ID and confidence. Nothing is saved as a transaction.
+`POST /api/classify` still accepts only `{ "text": "..." }` and returns
+`{ "categoryId": "...", "confidence": 0.75 }`. It uses the current category IDs
+and names as Jev Choice criteria. No transactions are stored by the backend.
 
 Set `TYPESAFE_API_KEY` in `backend/.env` and restart the backend to enable the call.
 The key stays server-side. Missing/rejected credentials return 503, upstream

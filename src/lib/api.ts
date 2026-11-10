@@ -3,6 +3,7 @@ export async function requestJson(
   endpoint: string | undefined,
   signal?: AbortSignal,
   body?: unknown,
+  method?: 'PUT',
 ): Promise<unknown> {
   if (!endpoint?.trim()) throw new Error('The service isn’t available yet.');
   let url: URL;
@@ -13,6 +14,12 @@ export async function requestJson(
   }
   if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
     throw new Error('The service needs an HTTPS address without embedded credentials or a fragment.');
+  }
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  // Free ngrok tunnels otherwise return a browser warning instead of API JSON.
+  if (/\.(ngrok-free\.app|ngrok\.app|ngrok\.io)$/.test(url.hostname)) {
+    headers['ngrok-skip-browser-warning'] = 'true';
   }
 
   const controller = new AbortController();
@@ -27,8 +34,8 @@ export async function requestJson(
 
   try {
     const response = await fetch(url.toString(), {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      method: method ?? (body === undefined ? 'GET' : 'POST'),
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
       credentials: 'omit',
@@ -39,6 +46,8 @@ export async function requestJson(
       throw new Error('Couldn’t reach the service. Check your connection and try again.');
     });
     if (!response.ok) {
+      if (response.status === 409) throw new Error('Categories changed elsewhere. Refresh categories and review your changes before saving again.');
+      if (method === 'PUT' && response.status === 422) throw new Error('The changes are invalid. Use unique category names and keep existing categories.');
       if (response.status === 429) throw new Error('The service is busy. Please try again later.');
       throw new Error('The request failed. Please try again.');
     }

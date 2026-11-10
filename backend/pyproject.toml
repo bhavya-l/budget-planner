@@ -19,4 +19,4 @@ dependencies = [
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["mock_categories.json"]
+app = ["default_categories.json"]

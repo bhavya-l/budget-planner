@@ -1,9 +1,14 @@
 import { requestJson } from './api';
 import type { Category } from './types';
 
-/** Retrieve categories separately, for display and other category-based features. */
-export async function getCategories(endpoint: string | undefined, signal?: AbortSignal): Promise<Category[]> {
-  const result = await requestJson(endpoint, signal);
+export interface CategorySnapshot { revision: number; categories: Category[] }
+
+function validateSnapshot(value: unknown): CategorySnapshot {
+  if (typeof value !== 'object' || value === null || !('revision' in value) ||
+      !Number.isSafeInteger(value.revision) || Number(value.revision) < 1 || !('categories' in value)) {
+    throw new Error('The category service returned an invalid revision.');
+  }
+  const result = value.categories;
   if (!Array.isArray(result) || !result.every((category): category is Category =>
     typeof category === 'object' && category !== null &&
     typeof category.id === 'string' && category.id.trim().length > 0 &&
@@ -15,5 +20,13 @@ export async function getCategories(endpoint: string | undefined, signal?: Abort
     new Set(result.map((category) => category.id)).size !== result.length) {
     throw new Error('The category service returned invalid categories.');
   }
-  return result;
+  return { revision: Number(value.revision), categories: result };
+}
+
+export async function getCategories(endpoint: string | undefined, signal?: AbortSignal): Promise<CategorySnapshot> {
+  return validateSnapshot(await requestJson(endpoint, signal));
+}
+
+export async function saveCategories(endpoint: string | undefined, snapshot: CategorySnapshot): Promise<CategorySnapshot> {
+  return validateSnapshot(await requestJson(endpoint, undefined, snapshot, 'PUT'));
 }

@@ -1,6 +1,5 @@
 import type {
   AppNotification,
-  Category,
   Goal,
   Recommendation,
   Settings,
@@ -17,65 +16,6 @@ function daysAgo(n: number): string {
   d.setDate(d.getDate() - n);
   return d.toISOString();
 }
-
-export const seedCategories: Category[] = [
-  {
-    id: 'rent',
-    name: 'Rent',
-    emoji: '🏠',
-    budget: 850,
-    elasticity: 'fixed',
-    recurring: true,
-  },
-  {
-    id: 'utilities',
-    name: 'Utilities',
-    emoji: '💡',
-    budget: 120,
-    elasticity: 'fixed',
-    recurring: true,
-  },
-  {
-    id: 'groceries',
-    name: 'Groceries',
-    emoji: '🛒',
-    budget: 300,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'dining',
-    name: 'Eating Out',
-    emoji: '🍔',
-    budget: 180,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'transport',
-    name: 'Transport',
-    emoji: '🚗',
-    budget: 100,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'fun',
-    name: 'Fun & Social',
-    emoji: '🎉',
-    budget: 120,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'other',
-    name: 'Other',
-    emoji: '📦',
-    budget: 80,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-];
 
 export const seedTransactions: Transaction[] = [
   { id: 't1', description: 'Rent', amount: 850, categoryId: 'rent', date: daysAgo(9), confidence: 0.98, confirmed: true },

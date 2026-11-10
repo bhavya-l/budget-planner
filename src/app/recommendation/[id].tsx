@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Body, Button, Card, Muted, Pill, Row, Screen, SectionHeader, Subtitle } from '@/components/ui';
@@ -19,7 +20,8 @@ import { useBudget } from '@/lib/store';
 export default function RecommendationDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, dispatch, categoryById } = useBudget();
+  const { state, dispatch, categoryById, saveCategoryList, categoriesSaving } = useBudget();
+  const [saveError, setSaveError] = useState('');
   const rec = state.recommendations.find((r) => r.id === id);
 
   if (!rec) {
@@ -30,8 +32,16 @@ export default function RecommendationDetailScreen() {
     );
   }
 
-  const accept = () => {
-    dispatch({ type: 'APPLY_BUDGET_CHANGES', changes: rec.changes });
+  const accept = async () => {
+    if (categoriesSaving) return;
+    setSaveError('');
+    const deltas = new Map(rec.changes.map(c => [c.categoryId, c.delta]));
+    try {
+      await saveCategoryList(state.categories.map(c => ({ ...c, budget: Math.max(0, c.budget + (deltas.get(c.id) ?? 0)) })));
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'Could not save changes.');
+      return;
+    }
     dispatch({ type: 'SET_RECOMMENDATION_STATUS', recommendationId: rec.id, status: 'accepted' });
     router.back();
   };
@@ -88,7 +98,8 @@ export default function RecommendationDetailScreen() {
 
       {rec.status === 'open' ? (
         <>
-          <Button label="Apply this change" onPress={accept} />
+          {saveError ? <Text accessibilityRole="alert">{saveError}</Text> : null}
+          <Button label={categoriesSaving ? "Saving…" : "Apply this change"} onPress={accept} disabled={categoriesSaving} />
           <Button
             label="Try it in What-if first"
             variant="secondary"

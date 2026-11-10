@@ -61,3 +61,5 @@ example
 skills-lock.json
 docs/
 AGENTS.md
+# Local backend category database
+backend/data/
