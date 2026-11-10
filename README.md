@@ -41,7 +41,7 @@ Single page (index)                 header: bell (alerts) · settings
   |
   +-- Section 1: Today's spending ---> /entries   (all entries grouped by day)
   |     today's total + items                      -> review category / category detail
-  |     "+ Add an entry" -> /add-expense (classify via backend, not saved yet)
+  |     "+ Add an entry" -> /add-expense (amount + name -> ranked category suggestions -> saved)
   |
   +-- Section 2: Daily suggestions --> /suggestions (all suggestions + alerts)
   |     compact browsable card                      -> recommendation detail ("Why this?")
@@ -59,8 +59,8 @@ Single page (index)                 header: bell (alerts) · settings
 
 | Report principle | Where it shows up |
 | --- | --- |
-| Minimize manual input (Fig. 1) | `add-expense.tsx` — one-line entry, JSON request, and category suggestion when a backend is configured |
-| Automate based on confidence (Fig. 2) | Threshold UI in `settings.tsx` and review UI in `review-expense.tsx`; automatic transaction saving is not implemented |
+| Minimize manual input (Fig. 1) | `add-expense.tsx` — type only an amount and a name; categories are suggested, ranked best match first, and re-ranked as you type (`lib/categoryRanking.ts` on the device, refined by the backend classifier when one is configured) |
+| Automate based on confidence (Fig. 2) | Threshold UI in `settings.tsx`; in `add-expense.tsx` a best match at or above the threshold is selected for you, below it you tap one; review UI in `review-expense.tsx` |
 | Minimal but useful data (Fig. 3) | `index.tsx` is the single simplified page; `entries.tsx`, `suggestions.tsx`, `graph.tsx`, `category/[id].tsx` and `recommendation/[id].tsx` are the detailed views, only on tap |
 | Meaningful notifications (Fig. 4) | `alerts.tsx` (from the bell) — limit / habit / suggestion alerts plus per-type preferences |
 | What-if scenarios with ripple effects | `what-if.tsx` — sliders for flexible categories only; fixed/recurring are locked; live "freed up" and goal-pace panel |
@@ -93,12 +93,14 @@ src/
     BudgetGraph.tsx       SVG line graph (actual / projected / proposed)
     ProposedLinePanel.tsx what appears when the proposed line is tapped
     OverallGraph.tsx      graph + panel + shared series hook
+    CategorySuggestions.tsx  ranked category suggestions on the Add an entry screen
   constants/theme.ts      colours, spacing, type scale
   lib/
     types.ts              domain types (Category, Transaction, Recommendation, ...)
     graph.ts              period windows, cumulative series, per-day grouping
+    categoryRanking.ts    on-device category matcher (name, past entries, amount) + classifier overlay
     mockData.ts           seed data
-    purchaseClassification.ts  text-only classification request and normalized response
+    purchaseClassification.ts  text-only classification request; top pick plus ranked categories
     categories.ts         independent category retrieval
     api.ts                shared JSON transport
     store.tsx             React context + reducer (in-memory state)
@@ -113,7 +115,7 @@ backend/
 
 ## Next steps (not in this skeleton)
 
-- Add amount/currency extraction, correction, confirmation, and saving. The input currently keeps text only while the screen is mounted and does not create transactions.
+- Send the app's own categories to the classifier. The backend still classifies against its shared demo list, so categories that exist only in the app are ranked by the on-device matcher alone.
 - Replace demo data in `lib/mockData.ts` as real data flows are implemented.
 - Persist state (AsyncStorage / SecureStore) and add auth.
 - Push notifications via `expo-notifications` driven by the Alerts preferences.

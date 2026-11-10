@@ -36,7 +36,9 @@ Configuration loads from `backend/.env`; environment variables override it.
 
 `GET /api/categories` returns seven mock categories in the frontend's `Category[]`
 shape, matching the existing demo category IDs. `POST /api/classify` accepts only `{ "text": "..." }` and defines
-`{ "categoryId": "...", "confidence": 0.75 }` as its successful response shape.
+`{ "categoryId": "...", "confidence": 0.75, "ranked": [{ "categoryId": "...", "confidence": 0.75 }, ...] }`
+as its successful response shape. `ranked` lists every category with its probability,
+best match first, and drives the ranked suggestions on the app's Add an entry screen.
 A null category ID means clarification is needed.
 
 Both routes call `category.load_categories()` directly. It reads and validates

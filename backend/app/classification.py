@@ -27,11 +27,20 @@ class ClassificationRequest(BaseModel):
         return value
 
 
+class RankedCategory(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    categoryId: Annotated[str, StringConstraints(min_length=1)]
+    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
+
+
 class ClassificationResponse(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     categoryId: Annotated[str, StringConstraints(min_length=1)] | None
     confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
+    # Every category with its probability, best match first, so the app can show ranked suggestions.
+    ranked: list[RankedCategory] = []
 
 
 class ChoiceAnswer(BaseModel):
@@ -96,4 +105,10 @@ async def classify(request: ClassificationRequest, http_request: Request) -> Cla
     except (ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=502, detail="The classification provider returned an invalid result.") from exc
 
-    return ClassificationResponse(categoryId=answer.choice, confidence=answer.confidence)
+    # Stable sort: ties keep category order, except the chosen category always leads.
+    ranked = sorted(probabilities.items(), key=lambda item: (-item[1], item[0] != answer.choice))
+    return ClassificationResponse(
+        categoryId=answer.choice,
+        confidence=answer.confidence,
+        ranked=[RankedCategory(categoryId=category_id, confidence=probability) for category_id, probability in ranked],
+    )

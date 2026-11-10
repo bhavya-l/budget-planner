@@ -1,22 +1,31 @@
 import { useRouter } from 'expo-router';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { CategoryPicker } from '@/components/CategoryPicker';
+import { CategorySuggestions } from '@/components/CategorySuggestions';
 import { Button, Muted, Row, Screen } from '@/components/ui';
 import { Colors, ControlHeight, FontSize, Radius, Spacing, Tracking, font } from '@/constants/theme';
+import { applyClassifierRanking, rankCategories } from '@/lib/categoryRanking';
 import { formatMoney } from '@/lib/format';
-import { classifyPurchase } from '@/lib/purchaseClassification';
+import { classifyPurchase, type CategoryConfidence } from '@/lib/purchaseClassification';
 import { newId, useBudget } from '@/lib/store';
 
+/** Wait for a pause in typing before asking the classification backend. */
+const CLASSIFIER_DEBOUNCE_MS = 600;
+
 /**
- * Add an entry: amount, name, category. Saves straight into the store.
+ * Add an entry: amount and name. The category is not typed or picked from a
+ * menu; once both fields are filled the screen lists suggested categories,
+ * best match first, and re-ranks them as the user types.
  *
- * The category field is a picker over the budget's existing categories with
- * a "New category" option. When a classification backend is configured
- * (EXPO_PUBLIC_CLASSIFICATION_URL), a "Suggest" link appears next to the
- * category field that asks the service for a guess based on the name.
+ * Ranking is done on the device (`lib/categoryRanking.ts`) so it is instant
+ * and works offline. When a classification backend is configured
+ * (EXPO_PUBLIC_CLASSIFICATION_URL) its answer refines the ranking once the
+ * user pauses typing.
+ *
+ * A best match at or above the confidence threshold in Settings is selected
+ * automatically; otherwise the user taps the one that fits.
  */
 export default function AddExpenseScreen() {
   const router = useRouter();
@@ -24,75 +33,60 @@ export default function AddExpenseScreen() {
 
   const [amount, setAmount] = useState('');
   const [name, setName] = useState('');
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  /** The category the user tapped. null means "go with the suggestion". */
+  const [picked, setPicked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Optional backend suggestion.
-  const endpoint = process.env.EXPO_PUBLIC_CLASSIFICATION_URL;
-  const canSuggest = !!endpoint?.trim();
-  const [suggesting, setSuggesting] = useState(false);
-  const [suggestNote, setSuggestNote] = useState<string | null>(null);
-  const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
-
   const parsedAmount = parseAmount(amount);
-  const canSave = parsedAmount !== null && parsedAmount > 0 && name.trim().length > 0 && categoryId !== null;
+  const trimmedName = name.trim();
+  const ready = parsedAmount !== null && parsedAmount > 0 && trimmedName.length > 0;
 
-  const suggest = async () => {
-    if (!canSuggest || !name.trim() || suggesting) return;
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setSuggesting(true);
-    setSuggestNote(null);
-    try {
-      const result = await classifyPurchase(name, endpoint, controller.signal);
-      if (controller.signal.aborted) return;
-      if (result.categoryId && categoryById(result.categoryId)) {
-        setCategoryId(result.categoryId);
-        setSuggestNote(`Suggested ${categoryById(result.categoryId)?.name} (${Math.round(result.confidence * 100)}% sure). Change it if that's wrong.`);
-      } else {
-        setSuggestNote('Not sure about this one — pick a category below.');
-      }
-    } catch (cause) {
-      if (!controller.signal.aborted) {
-        setSuggestNote(cause instanceof Error ? cause.message : 'Could not get a suggestion.');
-      }
-    } finally {
-      if (!controller.signal.aborted) setSuggesting(false);
-      if (request.current === controller) request.current = null;
-    }
-  };
+  const local = rankCategories(trimmedName, parsedAmount, state.categories, state.transactions);
+  const classifier = useClassifier(ready ? `${trimmedName} (${formatMoney(parsedAmount)})` : null);
+  const suggestions = classifier.ranked ? applyClassifierRanking(local.ranked, classifier.ranked) : local.ranked;
+  const fromClassifier = suggestions !== local.ranked;
+
+  const best = suggestions.at(0);
+  const confident = !!best && best.match >= state.settings.confidenceThreshold;
+  const selectedId = ready ? (picked ?? (confident ? best.category.id : null)) : null;
+  const selected = selectedId ? categoryById(selectedId) : undefined;
+
+  let note: string;
+  if (classifier.failed) note = 'Couldn’t reach the classifier, so these are matched on this device.';
+  else if (!local.hasNameMatch && !fromClassifier) {
+    note = 'Nothing in the name matched a category yet. These are ordered by the amount and what you use most.';
+  } else if (selected && !picked) note = `${selected.name} is selected because it’s a strong match. Tap another if it fits better.`;
+  else if (!selected) note = 'Tap the category that fits best.';
+  else note = '';
 
   const save = () => {
     if (parsedAmount === null || parsedAmount <= 0) {
       setError('Enter an amount greater than $0.');
       return;
     }
-    if (!name.trim()) {
+    if (!trimmedName) {
       setError('Give the entry a name.');
       return;
     }
-    if (!categoryId) {
-      setError('Pick a category.');
+    if (!selectedId) {
+      setError('Tap one of the suggested categories.');
       return;
     }
     dispatch({
       type: 'UPSERT_TRANSACTION',
       transaction: {
         id: newId('t'),
-        description: name.trim(),
+        description: trimmedName,
         amount: parsedAmount,
-        categoryId,
+        categoryId: selectedId,
         date: new Date().toISOString(),
-        confidence: 1,
+        // A tapped category is certain; an accepted suggestion keeps its match strength.
+        confidence: picked ? 1 : (best?.match ?? 1),
         confirmed: true,
       },
     });
     router.back();
   };
-
-  const selected = categoryId ? categoryById(categoryId) : undefined;
 
   return (
     <Screen>
@@ -122,7 +116,6 @@ export default function AddExpenseScreen() {
           onChangeText={(v) => {
             setName(v);
             setError(null);
-            setSuggestNote(null);
           }}
           placeholder="e.g. Coffee with Sam"
           placeholderTextColor={Colors.textTertiary}
@@ -132,24 +125,26 @@ export default function AddExpenseScreen() {
       </Field>
 
       <Field
-        label="Category"
-        trailing={
-          canSuggest ? (
-            <Pressable onPress={suggest} disabled={!name.trim() || suggesting} hitSlop={6}>
-              <Text style={[styles.suggest, (!name.trim() || suggesting) && { opacity: 0.4 }]}>
-                {suggesting ? 'Suggesting…' : 'Suggest from name'}
-              </Text>
-            </Pressable>
-          ) : undefined
-        }>
-        <CategoryPicker
-          value={categoryId}
-          onChange={(id) => {
-            setCategoryId(id);
-            setError(null);
-          }}
-        />
-        {suggestNote ? <Muted>{suggestNote}</Muted> : null}
+        label="Suggested categories"
+        trailing={ready ? <Muted>{classifier.loading ? 'Updating…' : 'Best match first'}</Muted> : undefined}>
+        {ready ? (
+          <>
+            <CategorySuggestions
+              suggestions={suggestions}
+              selectedId={selectedId}
+              highlightBest={local.hasNameMatch || fromClassifier}
+              onSelect={(id) => {
+                setPicked(id);
+                setError(null);
+              }}
+            />
+            {note ? <Muted>{note}</Muted> : null}
+          </>
+        ) : (
+          <View style={styles.placeholder}>
+            <Muted>Enter an amount and a name. Suggested categories appear here and update as you type.</Muted>
+          </View>
+        )}
       </Field>
 
       {error ? (
@@ -158,17 +153,51 @@ export default function AddExpenseScreen() {
         </Text>
       ) : null}
 
-      <View style={{ flex: 1 }} />
-
-      {canSave && selected ? (
-        <Muted style={{ textAlign: 'center' }}>
-          {formatMoney(parsedAmount)} · {name.trim()} · {selected.emoji} {selected.name}
+      {ready && selected ? (
+        <Muted style={{ textAlign: 'center', marginTop: Spacing.sm }}>
+          {formatMoney(parsedAmount)} · {trimmedName} · {selected.emoji} {selected.name}
         </Muted>
       ) : null}
-      <Button label="Save entry" onPress={save} disabled={!canSave} />
+      <Button label="Save entry" onPress={save} disabled={!ready || !selectedId} />
       <Button label="Cancel" variant="ghost" onPress={() => router.back()} />
     </Screen>
   );
+}
+
+/**
+ * Asks the classification backend about `query` after a pause in typing.
+ * Disabled (and silent) when no backend is configured.
+ */
+function useClassifier(query: string | null) {
+  const endpoint = process.env.EXPO_PUBLIC_CLASSIFICATION_URL;
+  const enabled = !!endpoint?.trim();
+  const [answer, setAnswer] = useState<{ query: string; ranked: CategoryConfidence[] | null } | null>(null);
+
+  useEffect(() => {
+    if (!enabled || !query) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      classifyPurchase(query, endpoint, controller.signal)
+        .then((result) => {
+          if (!controller.signal.aborted) setAnswer({ query, ranked: result.ranked });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setAnswer({ query, ranked: null });
+        });
+    }, CLASSIFIER_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [enabled, endpoint, query]);
+
+  // Only an answer for the text currently on screen counts.
+  const current = answer?.query === query ? answer : null;
+  return {
+    loading: enabled && !!query && !current,
+    failed: !!current && current.ranked === null,
+    ranked: current?.ranked ?? null,
+  };
 }
 
 function Field({
@@ -212,6 +241,11 @@ const styles = StyleSheet.create({
   inlineInput: { ...font('500'), flex: 1, fontSize: FontSize.md, color: Colors.text, height: '100%' },
   amountText: { ...font('600'), fontSize: FontSize.lg },
   currency: { ...font('600'), fontSize: FontSize.lg, color: Colors.textMuted },
-  suggest: { ...font('600'), fontSize: FontSize.sm, color: Colors.text, letterSpacing: Tracking.ui, textDecorationLine: 'underline' },
+  placeholder: {
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.lg + 4,
+    borderRadius: Radius.md + 4,
+    backgroundColor: Colors.surface,
+  },
   error: { ...font('500'), fontSize: FontSize.sm, color: Colors.approaching, letterSpacing: Tracking.ui },
 });
