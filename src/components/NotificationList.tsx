@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Body, Card, Muted } from './ui';
 import { Colors, font } from '@/constants/theme';
 import { formatRelative } from '@/lib/format';
 import { useBudget } from '@/lib/store';
-import type { AppNotification } from '@/lib/types';
+import type { AppNotification, NotificationPeriodType } from '@/lib/types';
 import { relatedRecommendation } from '@/lib/homeSuggestions';
 export function NotificationList({ onOpen, notifications, showNextSteps = false }: {
   onOpen?: () => void;
@@ -14,7 +15,13 @@ export function NotificationList({ onOpen, notifications, showNextSteps = false 
 }) {
   const { state, dispatch } = useBudget();
   const router = useRouter();
+  const [periodType, setPeriodType] = useState<NotificationPeriodType>('monthly');
   const items = notifications ?? state.notifications;
+  const tabs = [
+    { value: 'daily', label: 'Daily Goals' },
+    { value: 'monthly', label: 'Monthly Budget' },
+  ] as const;
+  const periodItems = items.filter(n => n.periodType === periodType);
   const open = (n: AppNotification) => {
     dispatch({ type: 'MARK_NOTIFICATION_READ', notificationId: n.id });
     onOpen?.();
@@ -22,8 +29,24 @@ export function NotificationList({ onOpen, notifications, showNextSteps = false 
     else if (n.categoryId) router.push({ pathname: '/category/[id]', params: { id: n.categoryId } });
   };
   return <Card>
-    {items.length === 0 ? <Body>All quiet. Alerts will appear here when there is something useful to review.</Body> : null}
-    {items.map(n => {
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: 24, backgroundColor: Colors.surfaceStrong, marginBottom: 12 }}>
+      {tabs.map(tab => {
+        const count = items.filter(n => n.periodType === tab.value).length;
+        const selected = periodType === tab.value;
+        return <Pressable key={tab.value} accessibilityRole="tab" accessibilityState={{ selected }}
+          accessibilityLabel={`${tab.label}, ${count} alerts`} onPress={() => setPeriodType(tab.value)}
+          style={{ flex: 1, minHeight: 44, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 24,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? Colors.background : 'transparent' }}>
+          <Text style={{ color: selected ? Colors.text : Colors.textMuted, ...font(selected ? '600' : '500'), fontSize: 14 }}>
+            {tab.label}{count > 0 ? ` (${count})` : ''}
+          </Text>
+        </Pressable>;
+      })}
+    </View>
+    {periodItems.length === 0 ? <Body>{periodType === 'daily'
+      ? 'No daily goal alerts right now. Alerts will appear here when there is something useful to review.'
+      : 'No monthly budget alerts right now. Alerts will appear here when there is something useful to review.'}</Body> : null}
+    {periodItems.map(n => {
       const category = state.categories.find(c => c.id === n.categoryId);
       const recommendation = relatedRecommendation(n, state.notifications, state.recommendations);
       return <View key={n.id} style={{ flexDirection: 'row', gap: 12, paddingVertical: 12 }}>
@@ -33,7 +56,7 @@ export function NotificationList({ onOpen, notifications, showNextSteps = false 
         <Muted>{n.body}</Muted>
         <Text accessibilityLabel={new Date(n.date).toLocaleString()} style={{ color: Colors.textMuted, ...font('500'), fontSize: 13 }}>{formatRelative(n.date)} - {new Date(n.date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${n.title}`} onPress={() => open(n)} style={{ minHeight: 44, justifyContent: 'center' }}>
-          <Text style={{ color: Colors.primary, ...font('600') }}>{n.categoryId ? 'Review category' : 'Review suggestion'}</Text>
+          <Text style={{ color: Colors.primary, ...font('600') }}>{n.recommendationId ? 'Review suggestion' : 'Review category'}</Text>
         </Pressable>
         {showNextSteps && n.type === 'limit' ? <>
           <Muted>{category?.elasticity === 'elastic'

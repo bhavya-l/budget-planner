@@ -32,6 +32,12 @@ export default function AlertsScreen() {
       {/* Shared list is also used by the bell panel. */}
       <SectionHeader title="What should we tell you about?" />
       <Card style={{ gap: 0 }}>
+        <PrefRow label="Daily goal alerts" hint="Notifications about your advisory daily spending goals."
+          value={prefs.dailyGoals} onChange={v => dispatch({ type: 'UPDATE_NOTIFICATION_PREFS', patch: { dailyGoals: v } })} />
+        <Divider />
+        <PrefRow label="Monthly budget alerts" hint="Monthly category limits and monthly recommendation notifications."
+          value={prefs.monthlyBudget} onChange={v => dispatch({ type: 'UPDATE_NOTIFICATION_PREFS', patch: { monthlyBudget: v } })} />
+        <Divider />
         <PrefRow
           label="Approaching a category limit"
           hint="When monthly spending reaches your chosen percentage."
@@ -46,7 +52,7 @@ export default function AlertsScreen() {
           minimumTrackTintColor={Colors.primary} thumbTintColor={Colors.primary} />
         <Muted>80% is the prototype default. One alert per category per month.</Muted>
         <Divider />
-        <PrefRow label="New suggestions" hint="Evidence-backed recommendations, when the service is connected."
+        <PrefRow label="New suggestions" hint="Recommendation notifications in enabled daily and monthly groups. Suggestions stay available when alerts are off."
           value={prefs.recommendations} onChange={v => dispatch({ type: 'UPDATE_NOTIFICATION_PREFS', patch: { recommendations: v } })} />
         <PrefRow label="Spending changes" hint="Only verified insights when spending analysis becomes available."
           value={prefs.habitChanges} onChange={v => dispatch({ type: 'UPDATE_NOTIFICATION_PREFS', patch: { habitChanges: v } })} />

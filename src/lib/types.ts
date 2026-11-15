@@ -40,6 +40,7 @@ export interface Transaction {
 }
 
 export type RecommendationStatus = 'open' | 'accepted' | 'dismissed';
+export type NotificationPeriodType = 'daily' | 'monthly';
 
 export interface BudgetChange {
   categoryId: string;
@@ -62,6 +63,25 @@ export interface Recommendation {
   createdAt: string;
   /** Supplied only by a service with verified evidence; absent in demo seeds. */
   notificationKind?: 'recommendation' | 'habit';
+  /** Explicit notification grouping; older suggestions belong to the monthly plan. */
+  periodType?: NotificationPeriodType;
+  categoryId?: string;
+  priority?: number;
+  practicalSuggestion?: string;
+  /** Retired items remain as status tombstones rather than being regenerated as open. */
+  resolved?: boolean;
+  /** Provenance used to retire advice when its verified inputs or date change. */
+  generated?: {
+    categoryFingerprint: string;
+    localDate: string;
+    timezone: string;
+    periodStart: string;
+    periodEnd: string;
+    recommendationType: string;
+    verifiedCandidate: Record<string, unknown>;
+    source: 'llm' | 'fallback';
+    fallbackReason: string | null;
+  };
 }
 
 export type NotificationType = 'limit' | 'habit' | 'recommendation' | 'summary';
@@ -69,6 +89,7 @@ export type NotificationType = 'limit' | 'habit' | 'recommendation' | 'summary';
 export interface AppNotification {
   id: string;
   type: NotificationType;
+  periodType: NotificationPeriodType;
   title: string;
   body: string;
   date: string;
@@ -90,6 +111,8 @@ export interface Goal {
 }
 
 export interface NotificationPrefs {
+  dailyGoals: boolean;
+  monthlyBudget: boolean;
   approachingLimit: boolean;
   approachingLimitThreshold: number;
   habitChanges: boolean;

@@ -20,7 +20,7 @@ import { newId, useBudget } from '@/lib/store';
  */
 export default function AddExpenseScreen() {
   const router = useRouter();
-  const { state, dispatch, categoryById } = useBudget();
+  const { state, dispatch, categoryById, refreshCategories } = useBudget();
 
   const [amount, setAmount] = useState('');
   const [name, setName] = useState('');
@@ -48,9 +48,12 @@ export default function AddExpenseScreen() {
     try {
       const result = await classifyPurchase(name, endpoint, controller.signal);
       if (controller.signal.aborted) return;
-      if (result.categoryId && categoryById(result.categoryId)) {
+      const snapshot = await refreshCategories();
+      if (controller.signal.aborted) return;
+      const suggested = snapshot.categories.find(c => c.id === result.categoryId);
+      if (result.categoryId && suggested) {
         setCategoryId(result.categoryId);
-        setSuggestNote(`Suggested ${categoryById(result.categoryId)?.name} (${Math.round(result.confidence * 100)}% sure). Change it if that's wrong.`);
+        setSuggestNote(`Suggested ${suggested.name} (${Math.round(result.confidence * 100)}% sure). Change it if that's wrong.`);
       } else {
         setSuggestNote('Not sure about this one — pick a category below.');
       }

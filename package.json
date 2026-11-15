@@ -36,7 +36,12 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "sync:api": "node scripts/sync-api-url.mjs",
+    "prestart": "npm run sync:api",
+    "preweb": "npm run sync:api",
+    "preios": "npm run sync:api",
+    "preandroid": "npm run sync:api"
   },
   "private": true
 }

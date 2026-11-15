@@ -6,6 +6,7 @@ import { Button, Card, Muted, ProgressBar, Row, Screen, SectionHeader } from '@/
 import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { newId, useBudget } from '@/lib/store';
+import { isGoalAmount } from '@/lib/goalValidation';
 
 /**
  * Goals — forward-looking milestones.
@@ -19,10 +20,16 @@ export default function GoalsScreen() {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
+  const [error, setError] = useState('');
 
   const addGoal = () => {
     const t = Number(target);
-    if (!name.trim() || !t) return;
+    if (!name.trim()) { setError('Give your goal a name.'); return; }
+    if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(target.trim()) || !isGoalAmount(t) || t <= 0) {
+      setError('Enter a target greater than $0, with up to two decimal places and no more than $1 trillion.');
+      return;
+    }
+    setError('');
     dispatch({
       type: 'ADD_GOAL',
       goal: { id: newId('g'), name: name.trim(), target: t, saved: 0, monthlyContribution: 0 },
@@ -69,21 +76,22 @@ export default function GoalsScreen() {
         <Card>
           <TextInput
             value={name}
-            onChangeText={setName}
+            onChangeText={value => { setName(value); setError(''); }}
             placeholder="e.g. Spring break trip"
             placeholderTextColor={Colors.textMuted}
             style={styles.input}
           />
           <TextInput
             value={target}
-            onChangeText={setTarget}
+            onChangeText={value => { setTarget(value); setError(''); }}
             placeholder="Target amount"
             placeholderTextColor={Colors.textMuted}
             keyboardType="decimal-pad"
             style={styles.input}
           />
+          {error ? <Text accessibilityRole="alert" style={{ color: Colors.text, ...font('500') }}>{error}</Text> : null}
           <Row>
-            <Button label="Cancel" variant="secondary" onPress={() => setAdding(false)} style={{ flex: 1 }} />
+            <Button label="Cancel" variant="secondary" onPress={() => { setAdding(false); setError(''); }} style={{ flex: 1 }} />
             <Button label="Add goal" onPress={addGoal} style={{ flex: 2 }} />
           </Row>
         </Card>
