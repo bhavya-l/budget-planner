@@ -3,6 +3,9 @@
 import json
 import sqlite3
 from pathlib import Path
+from datetime import datetime
+from decimal import Decimal
+from zoneinfo import ZoneInfo
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request
@@ -28,6 +31,9 @@ class CategorySnapshot(BaseModel):
     revision: int = Field(ge=1)
     categories: list[Category] = Field(min_length=1, max_length=255)
 
+    archivedCategories: list[Category] = Field(default_factory=list)
+    appliedMonth: str | None = None
+
     @model_validator(mode="after")
     def unique_categories(self):
         if len({c.id for c in self.categories}) != len(self.categories):
@@ -49,6 +55,7 @@ class CategoryStore:
             initial = Path(__file__).with_name("default_categories.json").read_text(encoding="utf-8")
             CategorySnapshot(revision=1, categories=json.loads(initial))
             db.execute("INSERT OR IGNORE INTO category_list VALUES (1, 1, ?)", (initial,))
+        db.execute("CREATE TABLE IF NOT EXISTS category_reviews (month TEXT PRIMARY KEY, before_data TEXT NOT NULL, after_data TEXT NOT NULL)")
         db.commit()
         return db
 
@@ -56,7 +63,55 @@ class CategoryStore:
         db = self.connect()
         try:
             revision, data = db.execute("SELECT revision, data FROM category_list WHERE id=1").fetchone()
-            return CategorySnapshot(revision=revision, categories=json.loads(data))
+            return self.snapshot(db, revision, json.loads(data))
+        finally:
+            db.close()
+
+    def snapshot(self, db, revision, categories):
+        archived = {}
+        rows = db.execute("SELECT month, before_data FROM category_reviews ORDER BY month").fetchall()
+        for _, data in rows:
+            for category in json.loads(data):
+                archived[category["id"]] = category
+        active = {c["id"] if isinstance(c, dict) else c.id for c in categories}
+        return CategorySnapshot(revision=revision, categories=categories,
+            archivedCategories=[c for key, c in archived.items() if key not in active],
+            appliedMonth=rows[-1][0] if rows else None)
+
+    def for_month(self, month):
+        db = self.connect()
+        try:
+            row = db.execute("SELECT before_data FROM category_reviews WHERE month > ? ORDER BY month LIMIT 1", (month,)).fetchone()
+            if row:
+                return [Category.model_validate(c) for c in json.loads(row[0])]
+            return self.read().categories
+        finally:
+            db.close()
+
+    def apply(self, incoming, month):
+        db = self.connect()
+        try:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                revision, data = db.execute("SELECT revision, data FROM category_list WHERE id=1").fetchone()
+                if revision != incoming.revision:
+                    raise HTTPException(409, "Categories changed. Refresh the report before applying.")
+                if db.execute("SELECT 1 FROM category_reviews WHERE month >= ?", (month,)).fetchone():
+                    raise HTTPException(409, "A category review has already been applied for this month.")
+                if not any(c.id == "other" for c in incoming.categories):
+                    raise HTTPException(422, "Other must remain available.")
+                previous = {c["id"] for c in json.loads(data)}
+                if abs(len(incoming.categories) - len(previous)) > 2:
+                    raise HTTPException(422, "Category count may change by at most two.")
+                archived = {c.id for c in self.snapshot(db, revision, json.loads(data)).archivedCategories}
+                if archived & {c.id for c in incoming.categories}:
+                    raise HTTPException(422, "Retired category IDs cannot be reused.")
+                if any(Decimal(str(c.budget)) * 100 % 1 for c in incoming.categories):
+                    raise HTTPException(422, "Budgets must have at most two decimal places.")
+                output = json.dumps([c.model_dump() for c in incoming.categories])
+                db.execute("INSERT INTO category_reviews VALUES (?, ?, ?)", (month, data, output))
+                db.execute("UPDATE category_list SET revision=?, data=? WHERE id=1", (revision + 1, output))
+                return self.snapshot(db, revision + 1, incoming.categories)
         finally:
             db.close()
 
@@ -71,7 +126,10 @@ class CategoryStore:
                 previous_ids = {c["id"] for c in json.loads(data)}
                 if not previous_ids.issubset({c.id for c in incoming.categories}):
                     raise HTTPException(422, "Removing category IDs is not supported; historical entries must keep their categories.")
-                updated = CategorySnapshot(revision=revision + 1, categories=incoming.categories)
+                retired_ids = {c.id for c in self.snapshot(db, revision, json.loads(data)).archivedCategories}
+                if retired_ids & {c.id for c in incoming.categories}:
+                    raise HTTPException(422, "Retired category IDs cannot be reused.")
+                updated = self.snapshot(db, revision + 1, incoming.categories)
                 db.execute("UPDATE category_list SET revision=?, data=? WHERE id=1", (updated.revision, json.dumps([c.model_dump() for c in updated.categories])))
                 return updated
         finally:
@@ -90,3 +148,19 @@ async def get_categories(request: Request) -> CategorySnapshot:
 @router.put("/categories", response_model=CategorySnapshot)
 async def save_categories(body: CategorySnapshot, request: Request) -> CategorySnapshot:
     return await run_in_threadpool(request.app.state.categories.save, body)
+
+
+class ApplyCategoryReview(CategorySnapshot):
+    effectiveMonth: str = Field(pattern=r"^\d{4}-\d{2}$")
+    timezone: str
+
+
+@router.post("/categories/apply-review", response_model=CategorySnapshot)
+async def apply_review(body: ApplyCategoryReview, request: Request):
+    try:
+        current_month = datetime.now(ZoneInfo(body.timezone)).strftime("%Y-%m")
+    except (KeyError, ValueError):
+        raise HTTPException(422, "Invalid timezone")
+    if body.effectiveMonth != current_month:
+        raise HTTPException(422, "Reviews can only be applied to the current month.")
+    return await run_in_threadpool(request.app.state.categories.apply, body, body.effectiveMonth)
