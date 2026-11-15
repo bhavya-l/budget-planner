@@ -15,6 +15,16 @@ class GenerationError(Exception):
     """Safe, actionable error suitable for a feature's error state."""
 
 
+class StructuredGenerationError(GenerationError):
+    """Keep invalid output available to explicit diagnostic callers, without logging it."""
+
+    def __init__(self, error: ValidationError, raw_response: str):
+        self.issues = error.errors(include_input=False, include_context=False, include_url=False)
+        self.raw_response = raw_response
+        details = "; ".join(f"{'.'.join(map(str, issue['loc'])) or 'response'}: {issue['msg']}" for issue in self.issues)
+        super().__init__(f"Invalid structured response: {details}")
+
+
 class OllamaClient:
     def __init__(
         self, *, base_url: str, model: str, timeout_seconds: float = 120,
@@ -41,7 +51,7 @@ class OllamaClient:
         try:
             return response_model.model_validate_json(content, strict=True)
         except ValidationError as exc:
-            raise GenerationError("The local model returned an invalid structured response.") from exc
+            raise StructuredGenerationError(exc, content) from exc
 
     async def _generate(
         self, *, instructions: str, data: Any, schema: dict[str, Any] | None = None,
