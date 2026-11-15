@@ -331,6 +331,16 @@ load automatically from it. Keep the database across backend restarts; editing
 `default_categories.json` only changes the initial seed for a new database.
 Authentication and per-user server storage are not implemented.
 
+Monthly category reviews can retire categories after explicit user approval.
+Archived categories and the applied-review month are cached with the active list;
+old entries keep their IDs and category names. Current spending recommendations
+analyze active categories only, excluding known retired-category entries from
+that request without deleting or reassigning them in local history. Unknown IDs
+still fail validation. Retired categories do not generate limit alerts or budget
+adjustment proposals. Existing notification preferences, read/dismissed states,
+and the saved daily allowance plan remain intact.
+
+
 **Settings ? Data ? Reset app** restores sample entries/goals and resets local
 preferences, recommendation state, and daily targets. It does not create an empty
 transaction history and does not reset the shared backend category database.

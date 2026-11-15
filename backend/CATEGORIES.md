@@ -52,7 +52,7 @@ backend list.
 
 The shared backend names and budgets load automatically, without an import or
 migration choice. Locally saved categories serve as the offline cache. If the
-backend list is missing a previously saved category ID, the app keeps that cache
+backend list is missing a previously saved category ID from both active and archived categories, the app keeps that cache
 and displays a refresh error so historical entries do not lose their categories.
 Restore the missing IDs on the backend before refreshing. Loading categories does
 not upload local names/budgets or reassign transactions.
@@ -72,3 +72,21 @@ changes while Expo is already running, restart Expo via npm to sync again.
 Direct `npx expo start` bypasses the hook; run `npm run sync:api` first.
 Custom non-ngrok API configurations are preserved. Browser API requests include
 `ngrok-skip-browser-warning`; backend CORS permits that header.
+
+
+Monthly review updates use POST `/api/categories/apply-review`, rather than PUT.
+The body contains `revision`, the full resulting active `categories`,
+`effectiveMonth` (YYYY-MM), and an IANA `timezone`. Only the current month is
+accepted, once per month. Previous and resulting plans are saved atomically in
+SQLite with the revision update. GET/PUT responses now also contain
+`archivedCategories` (retired categories for historical lookup) and `appliedMonth`
+(the most recently applied month or null). Classification still reads only
+`categories`. Retired IDs cannot be reused. Existing transactions stay unchanged.
+
+
+The frontend retains archived categories for historical lookup and preserves
+`appliedMonth` in its cache. Current recommendation snapshots include active
+categories and their entries only; transactions in known retired categories stay
+in local history and are not reassigned to replacement categories. Archived
+category details are read-only. Ordinary PUT saves keep archive metadata from the
+server, and previously saved daily targets are not reset by a category review.

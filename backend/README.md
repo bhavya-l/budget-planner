@@ -601,3 +601,23 @@ backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --rel
   "historyComplete": true
 }
 ```
+
+## Monthly category review
+
+Step 1 is a manually callable data snapshot function in
+[`app/category_review`](app/category_review/README.md). It filters a completed
+month and calculates spending summaries without model calls or frontend changes.
+The usage guide includes a Python example using the saved frontend transaction fields.
+
+Step 2 adds `get_purchases_by_category()` and async `propose_other_categories()`
+for structured Ollama candidates from Other. See the same guide for manual calls,
+input limits, and response validation. Nothing is automatically applied.
+
+Step 3 adds `evaluate_category_structure()` to draft monthly add/split/merge
+proposals using the snapshot and Other candidates. Structural validation is included in step 3;
+user review and application remain later steps. See the category-review guide for invocation.
+
+The demo monthly-report screen calls `POST /api/category-review/report` to run
+the full review and displays spending bars and highlighted draft changes. See
+[the report flow](app/category_review/README.md#demo-report-screen) for caching,
+timeouts, and payload details. Restart FastAPI to register the new endpoint.

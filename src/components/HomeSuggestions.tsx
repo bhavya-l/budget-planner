@@ -16,8 +16,8 @@ export function HomeSuggestions() {
   const { state, dispatch } = useBudget();
   const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const snapshot = useMemo(() => ({ categories: state.categories, transactions: state.transactions, goals: state.goals }),
-    [state.categories, state.transactions, state.goals]);
+  const snapshot = useMemo(() => ({ categories: state.categories, archivedCategories: state.archivedCategories, transactions: state.transactions, goals: state.goals }),
+    [state.categories, state.archivedCategories, state.transactions, state.goals]);
   const generated = useSuggestions(snapshot);
   const recommendations = useMemo(() => [...new Map(state.recommendations
     .filter(r => r.status === 'open' && !r.resolved && r.periodType === 'daily')

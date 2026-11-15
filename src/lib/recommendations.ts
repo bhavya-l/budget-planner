@@ -2,7 +2,14 @@
 import { requestJson } from './api';
 import type { Category, Goal, Recommendation, Transaction } from './types';
 
-export interface FinancialSnapshot { categories: Category[]; transactions: Transaction[]; goals: Goal[] }
+export interface FinancialSnapshot { categories: Category[]; transactions: Transaction[]; goals: Goal[]; archivedCategories?: Category[] }
+
+/** Retired entries stay in local history; current advice concerns active budgets only. */
+export function recommendationSnapshot(snapshot: FinancialSnapshot): FinancialSnapshot {
+  const activeIds = new Set(snapshot.categories.map(c => c.id));
+  const retiredIds = new Set((snapshot.archivedCategories ?? []).filter(c => !activeIds.has(c.id)).map(c => c.id));
+  return { categories: snapshot.categories, transactions: snapshot.transactions.filter(t => !retiredIds.has(t.categoryId)), goals: snapshot.goals };
+}
 export interface SuggestionContext {
   fingerprint: string; timezone: string; localDate: string; periodStart: string; periodEnd: string;
   categoryKeys: Record<string, string>; categoryNames: Record<string, string>;
@@ -41,6 +48,7 @@ export function localDateAt(now: Date, timezone: string): string {
 }
 
 export function suggestionContext(snapshot: FinancialSnapshot, timezone: string, now = new Date()): SuggestionContext {
+  snapshot = recommendationSnapshot(snapshot);
   const localDate = localDateAt(now, timezone);
   const periodStart = `${localDate.slice(0, 7)}-01`;
   const periodEnd = new Date(Date.UTC(Number(localDate.slice(0, 4)), Number(localDate.slice(5, 7)), 0)).toISOString().slice(0, 10);
@@ -124,7 +132,7 @@ export async function requestRecommendations(snapshot: FinancialSnapshot, contex
   const configuredTimeout = process.env.EXPO_PUBLIC_RECOMMENDATIONS_TIMEOUT_MS;
   const batchCount = Math.max(1, Math.ceil(snapshot.categories.length * 2 / 20));
   const timeoutMs = configuredTimeout ? Number(configuredTimeout) : Math.min(600000, Math.max(180000, batchCount * 125000 + 15000));
-  const response = await requestJson(endpoint, undefined, { snapshot, timezone: context.timezone,
+  const response = await requestJson(endpoint, undefined, { snapshot: recommendationSnapshot(snapshot), timezone: context.timezone,
     ...(dailyAllowancePlan ? { dailyAllowancePlan } : {}), historyComplete: true },
     { timeoutMs, allowDevelopmentHttp: true,
       validationErrorMessage: 'The recommendation request contains invalid financial data or daily targets. Check your entries and reopen Suggestions.' });

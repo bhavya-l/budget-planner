@@ -26,6 +26,8 @@ import type {
 
 export interface AppState {
   categories: Category[];
+  archivedCategories?: Category[];
+  categoryAppliedMonth?: string | null;
   categoryRevision?: number;
   categoriesMigrated?: boolean;
   transactions: Transaction[];
@@ -56,12 +58,19 @@ export type Action =
 
 export const initialState: AppState = {
   categories: [],
+  archivedCategories: [],
+  categoryAppliedMonth: null,
   transactions: seedTransactions,
   recommendations: seedRecommendations,
   notifications: [],
   goals: seedGoals,
   settings: defaultSettings,
 };
+
+function categoryState(snapshot: CategorySnapshot) {
+  return { categories: snapshot.categories, archivedCategories: snapshot.archivedCategories ?? [],
+    categoryAppliedMonth: snapshot.appliedMonth ?? null, categoryRevision: snapshot.revision, categoriesMigrated: true };
+}
 
 function reduceAction(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -94,7 +103,7 @@ function reduceAction(state: AppState, action: Action): AppState {
       };
 
     case 'SYNC_CATEGORIES':
-      return { ...state, categories: action.snapshot.categories, categoryRevision: action.snapshot.revision, categoriesMigrated: true };
+      return { ...state, ...categoryState(action.snapshot) };
 
     case 'SET_RECOMMENDATION_STATUS':
       return {
@@ -142,7 +151,7 @@ function reduceAction(state: AppState, action: Action): AppState {
     }
 
     case 'RESET':
-      return { ...initialState, categories: state.categories, categoryRevision: state.categoryRevision, categoriesMigrated: state.categoriesMigrated };
+      return { ...initialState, categories: state.categories, categoryRevision: state.categoryRevision, categoriesMigrated: state.categoriesMigrated, archivedCategories: state.archivedCategories ?? [], categoryAppliedMonth: state.categoryAppliedMonth ?? null };
 
     default:
       return state;
@@ -159,7 +168,9 @@ export function reducer(state: AppState, action: Action, now = new Date()): AppS
   }
   const next = reduceAction(state, action);
   const context = suggestionContext(next, timezone, now);
-  const updatedRecommendations = next.recommendations.map(r => !r.resolved && r.generated && !generatedRecommendationIsCurrent(r, context)
+  const retiredIds = new Set((next.archivedCategories ?? []).map(c => c.id));
+  const updatedRecommendations = next.recommendations.map(r => !r.resolved &&
+    (r.generated && !generatedRecommendationIsCurrent(r, context) || r.changes.some(change => retiredIds.has(change.categoryId)))
     ? { ...r, resolved: true } : r);
   // Notification-only reconciliation must not look like a recommendation update.
   const recommendations = updatedRecommendations.some((r, i) => r !== next.recommendations[i])
@@ -213,10 +224,11 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       const current = stateRef.current;
       // The backend owns the shared names and budgets. Keep the local cache on
       // failure rather than interrupting startup with a migration choice.
-      if (current.categories.some(c => !snapshot.categories.some(remote => remote.id === c.id))) {
+      const knownIds = new Set([...snapshot.categories, ...(snapshot.archivedCategories ?? [])].map(c => c.id));
+      if ([...current.categories, ...(current.archivedCategories ?? [])].some(c => !knownIds.has(c.id))) {
         throw new Error('The shared list is missing saved categories. Your saved list has been kept; restore the missing category IDs on the backend and refresh.');
       }
-      stateRef.current = { ...current, categories: snapshot.categories, categoryRevision: snapshot.revision, categoriesMigrated: true };
+      stateRef.current = { ...current, ...categoryState(snapshot) };
       dispatch({ type: 'SYNC_CATEGORIES', snapshot });
       setCategoryError('');
       return snapshot;
@@ -238,7 +250,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     setCategoriesSaving(true);
     try {
       const snapshot = await saveCategories(endpoint, { revision, categories });
-      stateRef.current = { ...stateRef.current, categories: snapshot.categories, categoryRevision: snapshot.revision, categoriesMigrated: true };
+      stateRef.current = { ...stateRef.current, ...categoryState(snapshot) };
       dispatch({ type: 'SYNC_CATEGORIES', snapshot });
       setCategoryError('');
     } catch (cause) {
@@ -288,7 +300,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       spentByCategory,
       totalSpent,
       totalBudget,
-      categoryById: (id) => state.categories.find((c) => c.id === id),
+      categoryById: (id) => state.categories.find((c) => c.id === id) ?? state.archivedCategories?.find(c => c.id === id),
     };
   }, [state, saveCategoryList, refreshCategories, categoriesSaving]);
 

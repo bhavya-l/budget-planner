@@ -25,8 +25,8 @@ export default function RecommendationDetailScreen() {
   const { state, dispatch, categoryById, saveCategoryList, categoriesSaving } = useBudget();
   const [saveError, setSaveError] = useState('');
   const [showCalculations, setShowCalculations] = useState(false);
-  const snapshot = useMemo(() => ({ categories: state.categories, transactions: state.transactions, goals: state.goals }),
-    [state.categories, state.transactions, state.goals]);
+  const snapshot = useMemo(() => ({ categories: state.categories, archivedCategories: state.archivedCategories, transactions: state.transactions, goals: state.goals }),
+    [state.categories, state.archivedCategories, state.transactions, state.goals]);
   // Detail navigation only reads verified cached advice; it never starts generation.
   const generated = useSuggestions(snapshot, { generate: false });
   const rec = state.recommendations.find((r) => r.id === id);

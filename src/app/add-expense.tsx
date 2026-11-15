@@ -36,7 +36,7 @@ export default function AddExpenseScreen() {
   useEffect(() => () => request.current?.abort(), []);
 
   const parsedAmount = parseAmount(amount);
-  const canSave = parsedAmount !== null && parsedAmount > 0 && name.trim().length > 0 && categoryId !== null;
+  const canSave = parsedAmount !== null && parsedAmount > 0 && name.trim().length > 0 && state.categories.some(c => c.id === categoryId);
 
   const suggest = async () => {
     if (!canSuggest || !name.trim() || suggesting) return;
@@ -76,8 +76,8 @@ export default function AddExpenseScreen() {
       setError('Give the entry a name.');
       return;
     }
-    if (!categoryId) {
-      setError('Pick a category.');
+    if (!categoryId || !state.categories.some(c => c.id === categoryId)) {
+      setError('Pick an active category.');
       return;
     }
     dispatch({

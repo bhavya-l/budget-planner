@@ -32,7 +32,9 @@ export default function WhatIfScreen() {
     () => Object.fromEntries(JSON.parse(budgetKey)) as Record<string, number>,
     [budgetKey],
   );
-  const proposalKey = JSON.stringify(state.recommendations.find(r => r.id === params.fromRecommendation)?.changes ?? []);
+  const proposal = state.recommendations.find(r => r.id === params.fromRecommendation && !r.resolved &&
+    r.changes.length > 0 && r.changes.every(change => Object.hasOwn(baseline, change.categoryId)));
+  const proposalKey = JSON.stringify(proposal?.changes ?? []);
   const [draft, setDraft] = useState<Record<string, number>>(baseline);
 
   // Reset the draft whenever the saved plan changes or we arrive from a recommendation.
@@ -76,10 +78,10 @@ export default function WhatIfScreen() {
     if (goal && freed !== 0) {
       dispatch({ type: 'UPDATE_GOAL', goalId: goal.id, patch: { monthlyContribution: draftGoalMonthly } });
     }
-    if (params.fromRecommendation) {
+    if (proposal) {
       dispatch({
         type: 'SET_RECOMMENDATION_STATUS',
-        recommendationId: params.fromRecommendation,
+        recommendationId: proposal.id,
         status: 'accepted',
       });
       router.setParams({ fromRecommendation: '' });

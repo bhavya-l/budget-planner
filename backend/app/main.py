@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app import category, classification, recommendations
 from app.llm import OllamaClient
+from app.category_review.report import router as report_router
 
 
 class Settings(BaseSettings):
@@ -67,3 +68,5 @@ app.add_middleware(
 app.include_router(category.router, prefix="/api")
 app.include_router(classification.router, prefix="/api")
 app.include_router(recommendations.router, prefix="/api")
+
+app.include_router(report_router, prefix="/api")

@@ -50,6 +50,7 @@ export default function CategoryDetailScreen() {
     .sort((a, b) => b.date.localeCompare(a.date));
 
   const isFixed = category.elasticity === 'fixed';
+  const isArchived = state.archivedCategories?.some(c => c.id === category.id) ?? false;
 
   return (
     <>
@@ -57,6 +58,7 @@ export default function CategoryDetailScreen() {
       <Screen>
         <Card>
           <Row>
+            {isArchived ? <Pill label="Archived" /> : null}
             {isFixed ? (
               <Pill label="Fixed" color={Colors.fixed} background={Colors.fixedSoft} />
             ) : (
@@ -65,11 +67,13 @@ export default function CategoryDetailScreen() {
             {category.recurring ? <Pill label="Recurring" /> : null}
           </Row>
           <Text style={styles.bigNumber}>
-            {formatMoney(spent)} <Text style={styles.of}>of {formatMoney(category.budget)}</Text>
+            {formatMoney(spent)} <Text style={styles.of}>{isArchived ? 'recorded this month' : `of ${formatMoney(category.budget)}`}</Text>
           </Text>
-          <ProgressBar value={ratio} pace={pace} color={color} height={10} />
+          {!isArchived ? <ProgressBar value={ratio} pace={pace} color={color} height={10} /> : null}
           <Muted>
-            {isFixed
+            {isArchived
+              ? 'This category was retired by a monthly review. Recorded entries keep their original category.'
+              : isFixed
               ? 'This is a recurring, non-negotiable expense. Suggestions never move money out of it.'
               : ratio > pace + 0.1
                 ? `A bit ahead of pace. At this rate you'd finish around ${formatMoney(projected)}.`
@@ -77,7 +81,7 @@ export default function CategoryDetailScreen() {
           </Muted>
         </Card>
 
-        {!isFixed ? (
+        {!isFixed && !isArchived ? (
           <Button
             label="Adjust this plan in What-if"
             variant="secondary"
