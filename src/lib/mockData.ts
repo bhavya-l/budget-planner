@@ -1,6 +1,4 @@
 import type {
-  AppNotification,
-  Category,
   Goal,
   Recommendation,
   Settings,
@@ -17,65 +15,6 @@ function daysAgo(n: number): string {
   d.setDate(d.getDate() - n);
   return d.toISOString();
 }
-
-export const seedCategories: Category[] = [
-  {
-    id: 'rent',
-    name: 'Rent',
-    emoji: '🏠',
-    budget: 850,
-    elasticity: 'fixed',
-    recurring: true,
-  },
-  {
-    id: 'utilities',
-    name: 'Utilities',
-    emoji: '💡',
-    budget: 120,
-    elasticity: 'fixed',
-    recurring: true,
-  },
-  {
-    id: 'groceries',
-    name: 'Groceries',
-    emoji: '🛒',
-    budget: 300,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'dining',
-    name: 'Eating Out',
-    emoji: '🍔',
-    budget: 180,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'transport',
-    name: 'Transport',
-    emoji: '🚗',
-    budget: 100,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'fun',
-    name: 'Fun & Social',
-    emoji: '🎉',
-    budget: 120,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-  {
-    id: 'other',
-    name: 'Other',
-    emoji: '📦',
-    budget: 80,
-    elasticity: 'elastic',
-    recurring: false,
-  },
-];
 
 export const seedTransactions: Transaction[] = [
   { id: 't1', description: 'Rent', amount: 850, categoryId: 'rent', date: daysAgo(9), confidence: 0.98, confirmed: true },
@@ -128,36 +67,6 @@ export const seedRecommendations: Recommendation[] = [
   },
 ];
 
-export const seedNotifications: AppNotification[] = [
-  {
-    id: 'n1',
-    type: 'limit',
-    title: 'Eating Out is at 64% with 2 weeks to go',
-    body: 'At your current pace you would finish the month around $210 — about $30 over plan. No action needed yet, just a heads up.',
-    date: daysAgo(0),
-    read: false,
-    categoryId: 'dining',
-  },
-  {
-    id: 'n2',
-    type: 'recommendation',
-    title: 'New suggestion: shift $30 toward your Emergency Fund',
-    body: 'Tap to see why we suggested this and try it out before applying.',
-    date: daysAgo(1),
-    read: false,
-    recommendationId: 'r1',
-  },
-  {
-    id: 'n3',
-    type: 'habit',
-    title: 'Your Transport spending has settled lower',
-    body: 'Three months in a row under $75. We can adjust the plan if you want.',
-    date: daysAgo(3),
-    read: true,
-    recommendationId: 'r2',
-  },
-];
-
 export const seedGoals: Goal[] = [
   {
     id: 'g1',
@@ -173,6 +82,8 @@ export const defaultSettings: Settings = {
   monthlyIncome: 1900,
   confidenceThreshold: 0.75,
   notifications: {
+    dailyGoals: true,
+    monthlyBudget: true,
     approachingLimit: true,
     approachingLimitThreshold: 0.8,
     habitChanges: true,

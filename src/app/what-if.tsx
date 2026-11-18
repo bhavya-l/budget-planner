@@ -3,10 +3,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
+import { Body, Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Spacing, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import { useBudget } from '@/lib/store';
+import type { BudgetChange } from '@/lib/types';
 
 /**
  * What-if explorer.
@@ -19,26 +20,33 @@ import { useBudget } from '@/lib/store';
 export default function WhatIfScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ focus?: string; fromRecommendation?: string }>();
-  const { state, dispatch, spentByCategory } = useBudget();
+  const { state, dispatch, spentByCategory, saveCategoryList, categoriesSaving } = useBudget();
+  const [saveError, setSaveError] = useState('');
 
   const goal = state.goals[0];
+  // Category refreshes can return new objects with the same budgets. Only actual
+  // saved budget/proposal changes should discard an unsaved slider draft.
+  const budgetKey = JSON.stringify(state.categories.map(c => [c.id, c.budget])
+    .sort(([a], [b]) => String(a).localeCompare(String(b))));
   const baseline = useMemo(
-    () => Object.fromEntries(state.categories.map((c) => [c.id, c.budget])) as Record<string, number>,
-    [state.categories],
+    () => Object.fromEntries(JSON.parse(budgetKey)) as Record<string, number>,
+    [budgetKey],
   );
+  const proposal = state.recommendations.find(r => r.id === params.fromRecommendation && !r.resolved &&
+    r.changes.length > 0 && r.changes.every(change => Object.hasOwn(baseline, change.categoryId)));
+  const proposalKey = JSON.stringify(proposal?.changes ?? []);
   const [draft, setDraft] = useState<Record<string, number>>(baseline);
 
   // Reset the draft whenever the saved plan changes or we arrive from a recommendation.
   useEffect(() => {
     const next = { ...baseline };
     if (params.fromRecommendation) {
-      const rec = state.recommendations.find((r) => r.id === params.fromRecommendation);
-      rec?.changes.forEach((c) => {
+      (JSON.parse(proposalKey) as BudgetChange[]).forEach((c) => {
         next[c.categoryId] = Math.max(0, (next[c.categoryId] ?? 0) + c.delta);
       });
     }
     setDraft(next);
-  }, [baseline, params.fromRecommendation, state.recommendations]);
+  }, [baseline, params.fromRecommendation, proposalKey]);
 
   const elastic = state.categories.filter((c) => c.elasticity === 'elastic');
   const fixed = state.categories.filter((c) => c.elasticity === 'fixed');
@@ -49,22 +57,31 @@ export default function WhatIfScreen() {
   const freed = baselineTotal - draftTotal;
 
   const baselineGoalMonthly = goal?.monthlyContribution ?? 0;
-  const draftGoalMonthly = baselineGoalMonthly + freed;
+  const draftGoalMonthly = Math.round((baselineGoalMonthly + freed) * 100) / 100;
+  const contributionValid = !goal || (Number.isFinite(draftGoalMonthly) && draftGoalMonthly >= 0);
   const monthsToGoal = (monthly: number) =>
     goal && monthly > 0 ? Math.ceil((goal.target - goal.saved) / monthly) : null;
 
   const changed = state.categories.filter((c) => draft[c.id] !== baseline[c.id]);
   const dirty = changed.length > 0;
 
-  const apply = () => {
-    changed.forEach((c) => dispatch({ type: 'SET_CATEGORY_BUDGET', categoryId: c.id, budget: draft[c.id] }));
+  const apply = async () => {
+    // Validate before any dispatch so an invalid proposal cannot partially apply.
+    if (!dirty || !contributionValid || categoriesSaving) return;
+    setSaveError('');
+    try {
+      await saveCategoryList(state.categories.map(c => ({ ...c, budget: draft[c.id] ?? c.budget })));
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : 'Could not save plan.');
+      return;
+    }
     if (goal && freed !== 0) {
       dispatch({ type: 'UPDATE_GOAL', goalId: goal.id, patch: { monthlyContribution: draftGoalMonthly } });
     }
-    if (params.fromRecommendation) {
+    if (proposal) {
       dispatch({
         type: 'SET_RECOMMENDATION_STATUS',
-        recommendationId: params.fromRecommendation,
+        recommendationId: proposal.id,
         status: 'accepted',
       });
       router.setParams({ fromRecommendation: '' });
@@ -175,9 +192,15 @@ export default function WhatIfScreen() {
         </Muted>
       </Card>
 
+      {!contributionValid ? <Card><View accessibilityRole="alert"><Body>
+        {Number.isFinite(draftGoalMonthly)
+          ? `This plan needs ${formatMoney(-draftGoalMonthly)} more than the amount available from your monthly goal contribution. Reduce planned spending before applying.`
+          : 'This plan contains an invalid contribution amount. Adjust the plan before applying.'}
+      </Body></View></Card> : null}
+      {saveError ? <Text accessibilityRole="alert">{saveError}</Text> : null}
       <Row>
         <Button label="Reset" variant="secondary" onPress={() => setDraft(baseline)} disabled={!dirty} style={{ flex: 1 }} />
-        <Button label="Apply plan" onPress={apply} disabled={!dirty} style={{ flex: 2 }} />
+        <Button label={categoriesSaving ? 'Saving…' : 'Apply plan'} onPress={apply} disabled={!dirty || !contributionValid || categoriesSaving} style={{ flex: 2 }} />
       </Row>
     </Screen>
   );

@@ -21,13 +21,14 @@ export function CategoryPicker({
   value: string | null;
   onChange: (categoryId: string) => void;
 }) {
-  const { state, dispatch, categoryById } = useBudget();
+  const { state, saveCategoryList, categoriesSaving, categoryById } = useBudget();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState('');
   const [budget, setBudget] = useState('');
+  const [error, setError] = useState('');
 
   const selected = value ? categoryById(value) : undefined;
 
@@ -41,9 +42,10 @@ export function CategoryPicker({
     close();
   };
 
-  const create = () => {
+  const create = async () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed || categoriesSaving) return;
+    setError('');
     const category: Category = {
       id: newId('cat'),
       name: trimmed,
@@ -52,7 +54,12 @@ export function CategoryPicker({
       elasticity: 'elastic',
       recurring: false,
     };
-    dispatch({ type: 'ADD_CATEGORY', category });
+    try {
+      await saveCategoryList([...state.categories, category]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not save category.');
+      return;
+    }
     setName('');
     setEmoji('');
     setBudget('');
@@ -129,10 +136,11 @@ export function CategoryPicker({
                     </Row>
                   </View>
                 </Row>
+                {error ? <Text accessibilityRole="alert">{error}</Text> : null}
                 <Muted>New categories start as flexible. You can adjust the plan later in What-if.</Muted>
                 <Row>
                   <Button label="Back" variant="secondary" onPress={() => setCreating(false)} style={{ flex: 1 }} />
-                  <Button label="Create & select" onPress={create} disabled={!name.trim()} style={{ flex: 2 }} />
+                  <Button label={categoriesSaving ? "Saving…" : "Create & select"} onPress={create} disabled={!name.trim() || categoriesSaving} style={{ flex: 2 }} />
                 </Row>
               </View>
             ) : (

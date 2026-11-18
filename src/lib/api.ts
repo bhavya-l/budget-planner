@@ -3,7 +3,9 @@ export async function requestJson(
   endpoint: string | undefined,
   signal?: AbortSignal,
   body?: unknown,
+  methodOrOptions: 'PUT' | { method?: 'PUT'; timeoutMs?: number; allowDevelopmentHttp?: boolean; validationErrorMessage?: string } = {},
 ): Promise<unknown> {
+  const options = typeof methodOrOptions === 'string' ? { method: methodOrOptions } : methodOrOptions;
   if (!endpoint?.trim()) throw new Error('The service isn’t available yet.');
   let url: URL;
   try {
@@ -11,9 +13,19 @@ export async function requestJson(
   } catch {
     throw new Error('The service address is invalid.');
   }
-  if (url.protocol !== 'https:' || url.username || url.password || url.hash) {
+  const host = url.hostname;
+  const privateHost = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' ||
+    /^10\.\d+\.\d+\.\d+$/.test(host) || /^192\.168\.\d+\.\d+$/.test(host) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host);
+  const developmentHttp = options.allowDevelopmentHttp && typeof __DEV__ !== 'undefined' && __DEV__ &&
+    url.protocol === 'http:' && privateHost;
+  if ((url.protocol !== 'https:' && !developmentHttp) || url.username || url.password || url.hash) {
     throw new Error('The service needs an HTTPS address without embedded credentials or a fragment.');
   }
+  const timeoutMs = options.timeoutMs ?? 15000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > 600000) throw new Error('Invalid service timeout.');
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (/\.(ngrok-free\.app|ngrok\.app|ngrok\.io)$/.test(host)) headers['ngrok-skip-browser-warning'] = 'true';
 
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -23,12 +35,12 @@ export async function requestJson(
   const timeout = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, 15000);
+  }, timeoutMs);
 
   try {
     const response = await fetch(url.toString(), {
-      method: body === undefined ? 'GET' : 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      method: options.method ?? (body === undefined ? 'GET' : 'POST'),
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
       credentials: 'omit',
@@ -39,7 +51,10 @@ export async function requestJson(
       throw new Error('Couldn’t reach the service. Check your connection and try again.');
     });
     if (!response.ok) {
+      if (response.status === 409) throw new Error('Categories changed elsewhere. Refresh categories and review your changes before saving again.');
+      if (options.method === 'PUT' && response.status === 422) throw new Error('The changes are invalid. Use unique category names and keep existing categories.');
       if (response.status === 429) throw new Error('The service is busy. Please try again later.');
+      if (response.status === 422 && options.validationErrorMessage) throw new Error(options.validationErrorMessage);
       throw new Error('The request failed. Please try again.');
     }
     let result: unknown;
