@@ -1,18 +1,15 @@
+import { resetMonthlyReportRequests, type CachedMonthlyReport } from './monthlyReport';
+import { DEMO_TRANSACTION_PREFIX } from './demoPurchases';
 import { generatedRecommendationIsCurrent, suggestionContext } from './recommendations';
 import { resetSuggestionCache } from './suggestionCache';
 import { isValidGoal } from './goalValidation';
-import { getCategories, saveCategories, type CategorySnapshot } from './categories';
+import { getCategories, saveCategories, resetCategories, type CategorySnapshot } from './categories';
 import { loadBudget, saveBudget } from './persistence';
 import { AppState as NativeAppState, Text, View, Button } from 'react-native';
 import { monthlySpending, reconcileNotifications, visibleNotifications } from './notifications';
 import React, { createContext, useContext, useMemo, useReducer, useEffect, useState, useRef, useCallback } from 'react';
 
-import {
-  defaultSettings,
-  seedGoals,
-  seedRecommendations,
-  seedTransactions,
-} from './mockData';
+import { defaultSettings } from './defaults';
 import type {
   AppNotification,
   Category,
@@ -25,6 +22,7 @@ import type {
 /** Shared reducer state; local persistence is scoped to this account-free prototype. */
 
 export interface AppState {
+  latestMonthlyReport?: CachedMonthlyReport;
   categories: Category[];
   archivedCategories?: Category[];
   categoryAppliedMonth?: string | null;
@@ -41,7 +39,9 @@ export interface AppState {
 export type Action =
   | { type: 'HYDRATE'; state: AppState }
   | { type: 'RECONCILE' }
+  | { type: 'SAVE_MONTHLY_REPORT'; cached: CachedMonthlyReport }
   | { type: 'UPSERT_TRANSACTION'; transaction: Transaction }
+  | { type: 'LOAD_DEMO_TRANSACTIONS'; transactions: Transaction[] }
   | { type: 'DELETE_TRANSACTION'; transactionId: string }
   | { type: 'DISMISS_NOTIFICATION'; notificationId: string }
   | { type: 'SET_RECOMMENDATIONS'; recommendations: Recommendation[]; fingerprint?: string; asOf?: string }
@@ -54,16 +54,16 @@ export type Action =
   | { type: 'UPDATE_NOTIFICATION_PREFS'; patch: Partial<Settings['notifications']> }
   | { type: 'ADD_GOAL'; goal: Goal }
   | { type: 'UPDATE_GOAL'; goalId: string; patch: Partial<Goal> }
-  | { type: 'RESET' };
+  | { type: 'RESET'; snapshot: CategorySnapshot };
 
 export const initialState: AppState = {
   categories: [],
   archivedCategories: [],
   categoryAppliedMonth: null,
-  transactions: seedTransactions,
-  recommendations: seedRecommendations,
+  transactions: [],
+  recommendations: [],
   notifications: [],
-  goals: seedGoals,
+  goals: [],
   settings: defaultSettings,
 };
 
@@ -76,6 +76,12 @@ function reduceAction(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'HYDRATE': return action.state;
     case 'RECONCILE': return state;
+    case 'SAVE_MONTHLY_REPORT': return { ...state, latestMonthlyReport: action.cached };
+    case 'LOAD_DEMO_TRANSACTIONS':
+      return { ...state, transactions: [
+        ...state.transactions.filter(transaction => !transaction.id.startsWith(DEMO_TRANSACTION_PREFIX)),
+        ...action.transactions,
+      ] };
     case 'SET_RECOMMENDATIONS': {
       const incoming = new Map(action.recommendations.map(r => [r.id, r]));
       const merged = new Map(state.recommendations.map(r => [r.id, r]));
@@ -151,7 +157,7 @@ function reduceAction(state: AppState, action: Action): AppState {
     }
 
     case 'RESET':
-      return { ...initialState, categories: state.categories, categoryRevision: state.categoryRevision, categoriesMigrated: state.categoriesMigrated, archivedCategories: state.archivedCategories ?? [], categoryAppliedMonth: state.categoryAppliedMonth ?? null };
+      return { ...initialState, ...categoryState(action.snapshot) };
 
     default:
       return state;
@@ -185,6 +191,7 @@ interface BudgetContextValue {
   saveCategoryList: (categories: Category[]) => Promise<void>;
   refreshCategories: () => Promise<CategorySnapshot>;
   categoriesSaving: boolean;
+  resetApp: () => Promise<void>;
   /** Derived helpers used across screens. */
   spentByCategory: Record<string, number>;
   totalSpent: number;
@@ -198,11 +205,11 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
   const [state, rawDispatch] = useReducer((current: AppState, action: Action) => reducer(current, action), initialState);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState('');
+  const resettingRef = useRef(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState('');
   const dispatch = useCallback<React.Dispatch<Action>>(action => {
-    if (action.type === 'RESET') {
-      void resetSuggestionCache().then(() => rawDispatch(action))
-        .catch(() => setStorageError('Saved suggestions could not be reset. Please try again.'));
-    } else rawDispatch(action);
+    if (!resettingRef.current) rawDispatch(action);
   }, []);
   const [categoryError, setCategoryError] = useState('');
   const [categoryRequests, setCategoryRequests] = useState(0);
@@ -261,6 +268,43 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       setCategoriesSaving(false);
     }
   }, [endpoint, state.categoryRevision]);
+  const resetApp = useCallback(async () => {
+    if (resettingRef.current) return;
+    if (saving.current) {
+      setResetError('Wait for the category save to finish, then reset again.');
+      return;
+    }
+    resettingRef.current = true;
+    saving.current = true;
+    refreshVersion.current += 1;
+    setResetting(true);
+    setResetError('');
+    let fresh: AppState | undefined;
+    try {
+      const snapshot = await resetCategories(endpoint);
+      fresh = { ...initialState, ...categoryState(snapshot) };
+      resetMonthlyReportRequests();
+      await resetSuggestionCache();
+      // This write queues after older writes so they cannot restore the old run.
+      await saveBudget(fresh);
+      stateRef.current = fresh;
+      rawDispatch({ type: 'RESET', snapshot });
+      setStorageError('');
+      setCategoryError('');
+    } catch (cause) {
+      if (fresh) {
+        stateRef.current = fresh;
+        rawDispatch({ type: 'HYDRATE', state: fresh });
+        setCategoryError('');
+        setStorageError('Backend reset completed, but local storage could not be fully reset. Retry Reset app before continuing.');
+      }
+      setResetError(cause instanceof Error ? cause.message : 'Could not reset the app. Try again.');
+    } finally {
+      saving.current = false;
+      resettingRef.current = false;
+      setResetting(false);
+    }
+  }, [endpoint]);
   useEffect(() => {
     let active = true;
     loadBudget().then(saved => {
@@ -272,7 +316,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!ready || storageError) return;
+    if (!ready || storageError || resettingRef.current) return;
     saveBudget(state).catch(() => setStorageError('Changes could not be saved. Keep this session open and reload after storage is available.'));
   }, [ready, state, storageError]);
   useEffect(() => {
@@ -296,20 +340,25 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     return {
       state: { ...state, notifications: visibleNotifications(state.notifications) },
       dispatch,
-      saveCategoryList, refreshCategories, categoriesSaving,
+      saveCategoryList, refreshCategories, categoriesSaving, resetApp,
       spentByCategory,
       totalSpent,
       totalBudget,
       categoryById: (id) => state.categories.find((c) => c.id === id) ?? state.archivedCategories?.find(c => c.id === id),
     };
-  }, [state, saveCategoryList, refreshCategories, categoriesSaving]);
+  }, [state, saveCategoryList, refreshCategories, categoriesSaving, resetApp]);
 
+  if (resetting) return <Text accessibilityRole="progressbar">Resetting app…</Text>;
   if (!ready) return <Text accessibilityRole="progressbar">Loading your budget...</Text>;
   if (!state.categories.length) return <View style={{ padding: 24 }}>
     <Text>{categoryError || 'Loading shared categories…'}</Text>
+    {resetError ? <Text accessibilityRole="alert">Reset incomplete. {resetError}</Text> : null}
     <Button title={categoriesRefreshing ? "Refreshing…" : "Retry"} disabled={categoriesRefreshing} onPress={() => void refreshCategories().catch(() => {})} />
+    <Button title="Reset app completely" onPress={() => void resetApp()} />
   </View>;
   return <BudgetContext.Provider value={value}>
+    {resetError ? <View><Text accessibilityRole="alert">Reset incomplete. {resetError}</Text>
+      <Button title="Retry full reset" onPress={() => void resetApp()} /></View> : null}
     {storageError ? <Text accessibilityRole="alert">{storageError}</Text> : null}
     {categoryError ? <View><Text accessibilityRole="alert">Categories may be out of date. {categoryError}</Text>
       <Button title={categoriesRefreshing ? "Refreshing…" : "Refresh categories"} disabled={categoriesRefreshing || categoriesSaving} onPress={() => void refreshCategories().catch(() => {})} /></View> : null}

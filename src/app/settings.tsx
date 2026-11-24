@@ -14,7 +14,7 @@ import { useBudget } from '@/lib/store';
  */
 export default function SettingsScreen() {
   const router = useRouter();
-  const { state, dispatch } = useBudget();
+  const { state, dispatch, resetApp } = useBudget();
   const { settings } = state;
   const pct = Math.round(settings.confidenceThreshold * 100);
 
@@ -68,8 +68,8 @@ export default function SettingsScreen() {
 
       <SectionHeader title="Data" />
       <Card>
-        <Muted>Restore demo data and return to setup. This also resets locally saved notification preferences and read/dismissed states.</Muted>
-        <Button label="Reset app" variant="secondary" onPress={() => dispatch({ type: 'RESET' })} />
+        <Muted>Start a completely new run. Clear purchases, goals, income, reports, suggestions, and notification preferences. Restore default categories and budgets and clear applied reviews on the shared backend. This affects every client using that backend.</Muted>
+        <Button label="Reset app" variant="secondary" onPress={() => void resetApp()} />
       </Card>
     </Screen>
   );

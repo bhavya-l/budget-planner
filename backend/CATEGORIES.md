@@ -90,3 +90,14 @@ categories and their entries only; transactions in known retired categories stay
 in local history and are not reassigned to replacement categories. Archived
 category details are read-only. Ordinary PUT saves keep archive metadata from the
 server, and previously saved daily targets are not reset by a category review.
+
+### Full prototype reset
+
+`POST /api/categories/reset` takes no fields and returns a `CategorySnapshot`.
+It atomically restores `default_categories.json`, deletes all category reviews,
+and advances the revision. The response has empty `archivedCategories` and null
+`appliedMonth`. Old revisions cannot save over the reset. This shared,
+account-free prototype endpoint affects all clients' backend category state.
+Settings → Reset app then clears this client's local records, reports, suggestion
+cache and preferences and returns to onboarding. Backend and local storage errors
+are surfaced with a retry; the app does not claim a successful offline reset.

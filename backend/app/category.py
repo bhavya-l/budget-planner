@@ -67,6 +67,21 @@ class CategoryStore:
         finally:
             db.close()
 
+    def reset(self) -> CategorySnapshot:
+        """Start a new prototype run; invalidate every pre-reset category revision."""
+        initial = Path(__file__).with_name("default_categories.json").read_text(encoding="utf-8")
+        categories = CategorySnapshot(revision=1, categories=json.loads(initial)).categories
+        db = self.connect()
+        try:
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                revision = db.execute("SELECT revision FROM category_list WHERE id=1").fetchone()[0]
+                db.execute("DELETE FROM category_reviews")
+                db.execute("UPDATE category_list SET revision=?, data=? WHERE id=1", (revision + 1, initial))
+                return CategorySnapshot(revision=revision + 1, categories=categories)
+        finally:
+            db.close()
+
     def snapshot(self, db, revision, categories):
         archived = {}
         rows = db.execute("SELECT month, before_data FROM category_reviews ORDER BY month").fetchall()
@@ -148,6 +163,11 @@ async def get_categories(request: Request) -> CategorySnapshot:
 @router.put("/categories", response_model=CategorySnapshot)
 async def save_categories(body: CategorySnapshot, request: Request) -> CategorySnapshot:
     return await run_in_threadpool(request.app.state.categories.save, body)
+
+
+@router.post("/categories/reset", response_model=CategorySnapshot)
+async def reset_categories(request: Request) -> CategorySnapshot:
+    return await run_in_threadpool(request.app.state.categories.reset)
 
 
 class ApplyCategoryReview(CategorySnapshot):
