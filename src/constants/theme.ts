@@ -8,10 +8,9 @@ import type { TextStyle } from 'react-native';
  * that are nothing more than a light gray tint with large radii (no borders,
  * no shadows), full-pill black buttons, and tight, heavy headlines.
  *
- * Mobbin is monochrome; the only colour we keep is for *pace* (on-pace green,
- * approaching amber) because the graph needs it to communicate. Both are kept
- * muted so they read as information, not alarm — the report asks for a
- * non-punitive design system.
+ * Semantic colours communicate pace and budget status: green within budget,
+ * amber approaching, and muted red over budget. Keep them informational and
+ * pair them with text so colour is never the only signal.
  */
 export const Colors = {
   /** Page canvas. */
@@ -34,6 +33,8 @@ export const Colors = {
 
   onPace: '#2E8B5F',
   onPaceSoft: '#E9F3ED',
+  overBudget: '#B94040',
+  overBudgetSoft: '#F8EAEA',
   approaching: '#C47F17',
   approachingSoft: '#FBF1E1',
 

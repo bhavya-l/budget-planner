@@ -1,0 +1,1329 @@
+{
+  "schemaVersion": 1,
+  "fictional": true,
+  "currency": "USD",
+  "purchases": [
+    {
+      "id": "demo-purchase-001",
+      "description": "November apartment rent",
+      "amountCents": 85000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-002",
+      "description": "My half of apartment rent",
+      "amountCents": 62500,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-003",
+      "description": "Monthly rent for studio",
+      "amountCents": 78000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-004",
+      "description": "Rent payment to landlord",
+      "amountCents": 95000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-005",
+      "description": "Room rental for the month",
+      "amountCents": 55000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-006",
+      "description": "December apartment rent",
+      "amountCents": 110000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-007",
+      "description": "Student housing rent installment",
+      "amountCents": 72000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-008",
+      "description": "Monthly rent for shared house",
+      "amountCents": 68000,
+      "expectedCategoryIds": [
+        "rent"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-009",
+      "description": "Monthly electricity bill",
+      "amountCents": 6200,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-010",
+      "description": "Home internet bill",
+      "amountCents": 4500,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-011",
+      "description": "Water and sewer bill",
+      "amountCents": 3500,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-012",
+      "description": "Cell phone plan",
+      "amountCents": 4800,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-013",
+      "description": "Natural gas bill",
+      "amountCents": 2800,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-014",
+      "description": "Monthly trash collection bill",
+      "amountCents": 1900,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-015",
+      "description": "My share of the electric bill",
+      "amountCents": 3200,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-016",
+      "description": "Apartment internet service",
+      "amountCents": 7000,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-017",
+      "description": "Summer electricity bill",
+      "amountCents": 8500,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-018",
+      "description": "Prepaid mobile phone top-up",
+      "amountCents": 1500,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-019",
+      "description": "Heating bill",
+      "amountCents": 4200,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-020",
+      "description": "My share of water utilities",
+      "amountCents": 2500,
+      "expectedCategoryIds": [
+        "utilities"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-021",
+      "description": "HEB groceries for the week",
+      "amountCents": 6428,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-022",
+      "description": "Kroger milk eggs and bread",
+      "amountCents": 1837,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-023",
+      "description": "Aldi vegetables rice and chicken",
+      "amountCents": 4820,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-024",
+      "description": "Trader Joe's frozen meals for home",
+      "amountCents": 1239,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-025",
+      "description": "Bananas oats and yogurt",
+      "amountCents": 895,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-026",
+      "description": "Farmers market produce",
+      "amountCents": 3200,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-027",
+      "description": "Walmart groceries",
+      "amountCents": 7192,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-028",
+      "description": "Target cereal milk and pasta",
+      "amountCents": 2460,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-029",
+      "description": "Costco bulk rice and beans",
+      "amountCents": 5680,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-030",
+      "description": "Ingredients for homemade tacos",
+      "amountCents": 1375,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-031",
+      "description": "Bread and cheese at the supermarket",
+      "amountCents": 820,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-032",
+      "description": "Frozen vegetables and salmon",
+      "amountCents": 2270,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-033",
+      "description": "Milk from the corner store",
+      "amountCents": 450,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-034",
+      "description": "Weekly grocery top-up",
+      "amountCents": 3184,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-035",
+      "description": "Coffee beans to brew at home",
+      "amountCents": 1680,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-036",
+      "description": "Tea bags and honey for home",
+      "amountCents": 920,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-037",
+      "description": "HEB fruit vegetables and eggs",
+      "amountCents": 4263,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-038",
+      "description": "Grocery delivery of milk and produce",
+      "amountCents": 2865,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-039",
+      "description": "Kroger weekly food shop",
+      "amountCents": 5790,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-040",
+      "description": "Peanut butter apples and crackers",
+      "amountCents": 1199,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-041",
+      "description": "Rice noodles tofu and vegetables",
+      "amountCents": 1875,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-042",
+      "description": "Chicken and vegetables for meal prep",
+      "amountCents": 3600,
+      "expectedCategoryIds": [
+        "groceries"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-043",
+      "description": "Chipotle lunch",
+      "amountCents": 1275,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-044",
+      "description": "Starbucks latte",
+      "amountCents": 540,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-045",
+      "description": "Coffee and croissant at campus cafe",
+      "amountCents": 650,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-046",
+      "description": "DoorDash dinner delivery",
+      "amountCents": 2460,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-047",
+      "description": "Uber Eats noodles",
+      "amountCents": 1875,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-048",
+      "description": "Boba with friends",
+      "amountCents": 780,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-049",
+      "description": "Dinner downtown with friends",
+      "amountCents": 3800,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-050",
+      "description": "Taco Bell after class",
+      "amountCents": 920,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-051",
+      "description": "Sandwich and drink at Subway",
+      "amountCents": 1470,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-052",
+      "description": "Espresso from local coffee shop",
+      "amountCents": 425,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-053",
+      "description": "Pizza delivery for dinner",
+      "amountCents": 2100,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-054",
+      "description": "Thai takeout",
+      "amountCents": 1675,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-055",
+      "description": "Campus dining hall lunch",
+      "amountCents": 1150,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-056",
+      "description": "Iced matcha at coffee shop",
+      "amountCents": 680,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-057",
+      "description": "DoorDash burger and fries",
+      "amountCents": 2950,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-058",
+      "description": "Uber Eats burrito delivery",
+      "amountCents": 1590,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-059",
+      "description": "Restaurant dinner and tip",
+      "amountCents": 4200,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-060",
+      "description": "Cafe breakfast sandwich",
+      "amountCents": 960,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-061",
+      "description": "Drip coffee before class",
+      "amountCents": 350,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-062",
+      "description": "Sushi takeout",
+      "amountCents": 1725,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-063",
+      "description": "Delivery from the Indian restaurant",
+      "amountCents": 2280,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-064",
+      "description": "Smoothie from juice bar",
+      "amountCents": 790,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-065",
+      "description": "Starbucks cappuccino",
+      "amountCents": 560,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-066",
+      "description": "Chipotle bowl after work",
+      "amountCents": 1370,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-067",
+      "description": "DoorDash ramen dinner",
+      "amountCents": 3150,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-068",
+      "description": "Restaurant lunch special",
+      "amountCents": 1250,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-069",
+      "description": "Cold brew from campus cafe",
+      "amountCents": 495,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-070",
+      "description": "Uber Eats pizza",
+      "amountCents": 2340,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-071",
+      "description": "Pho restaurant dinner",
+      "amountCents": 1820,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-072",
+      "description": "Coffee shop latte and cookie",
+      "amountCents": 620,
+      "expectedCategoryIds": [
+        "dining"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-073",
+      "description": "Gas for my car",
+      "amountCents": 4200,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-074",
+      "description": "City bus fare",
+      "amountCents": 250,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-075",
+      "description": "Uber ride home",
+      "amountCents": 1275,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-076",
+      "description": "Lyft to the station",
+      "amountCents": 1800,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-077",
+      "description": "Campus parking",
+      "amountCents": 600,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-078",
+      "description": "Monthly bus pass",
+      "amountCents": 3500,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-079",
+      "description": "Train ticket to work",
+      "amountCents": 480,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-080",
+      "description": "Bike share ride",
+      "amountCents": 850,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-081",
+      "description": "Gas station fuel fill-up",
+      "amountCents": 3700,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-082",
+      "description": "Highway toll",
+      "amountCents": 320,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-083",
+      "description": "Parking garage downtown",
+      "amountCents": 900,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-084",
+      "description": "Uber ride to campus",
+      "amountCents": 1520,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-085",
+      "description": "New bicycle inner tube for commuting",
+      "amountCents": 1200,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-086",
+      "description": "Fuel for weekend drive",
+      "amountCents": 2900,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-087",
+      "description": "Transit card top-up",
+      "amountCents": 500,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-088",
+      "description": "Train ticket home",
+      "amountCents": 2200,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-089",
+      "description": "Parking for class",
+      "amountCents": 750,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-090",
+      "description": "Oil change for my car",
+      "amountCents": 6500,
+      "expectedCategoryIds": [
+        "transport"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-091",
+      "description": "Movie tickets for two",
+      "amountCents": 2800,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-092",
+      "description": "Netflix monthly subscription",
+      "amountCents": 1299,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-093",
+      "description": "Spotify student subscription",
+      "amountCents": 599,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-094",
+      "description": "Bowling with friends",
+      "amountCents": 1800,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-095",
+      "description": "Museum admission",
+      "amountCents": 1200,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-096",
+      "description": "Concert ticket",
+      "amountCents": 4500,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-097",
+      "description": "Video game on Steam",
+      "amountCents": 999,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-098",
+      "description": "Mini golf with friends",
+      "amountCents": 1600,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-099",
+      "description": "Escape room ticket",
+      "amountCents": 2200,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-100",
+      "description": "Arcade games",
+      "amountCents": 800,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-101",
+      "description": "Board game for game night",
+      "amountCents": 2500,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-102",
+      "description": "Comedy show admission",
+      "amountCents": 1400,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-103",
+      "description": "Movie rental for the weekend",
+      "amountCents": 750,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-104",
+      "description": "Local music festival ticket",
+      "amountCents": 2000,
+      "expectedCategoryIds": [
+        "fun"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-105",
+      "description": "Cat food and litter",
+      "amountCents": 2850,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-106",
+      "description": "Dog treats and pet shampoo",
+      "amountCents": 1900,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-107",
+      "description": "Dog grooming appointment",
+      "amountCents": 4500,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-108",
+      "description": "Vet checkup for my cat",
+      "amountCents": 6800,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-109",
+      "description": "Replacement leash for my dog",
+      "amountCents": 1490,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-110",
+      "description": "Monthly bag of dog food",
+      "amountCents": 3290,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-111",
+      "description": "Cat litter refill",
+      "amountCents": 1250,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-112",
+      "description": "Flea treatment for the dog",
+      "amountCents": 2200,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-113",
+      "description": "Prescription refill at pharmacy",
+      "amountCents": 1899,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-114",
+      "description": "Cold medicine and tissues",
+      "amountCents": 850,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-115",
+      "description": "Doctor visit copay",
+      "amountCents": 3000,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-116",
+      "description": "Allergy medication",
+      "amountCents": 1200,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-117",
+      "description": "Physical therapy copay",
+      "amountCents": 2500,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-118",
+      "description": "Pain relief tablets",
+      "amountCents": 799,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-119",
+      "description": "Textbook for biology class",
+      "amountCents": 3499,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-120",
+      "description": "Calculus textbook rental",
+      "amountCents": 6500,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-121",
+      "description": "Notebooks and pens for class",
+      "amountCents": 1250,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-122",
+      "description": "Chemistry lab supplies",
+      "amountCents": 1890,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-123",
+      "description": "Printing course materials",
+      "amountCents": 900,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-124",
+      "description": "Online course workbook",
+      "amountCents": 2450,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-125",
+      "description": "Haircut at barber",
+      "amountCents": 3800,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-126",
+      "description": "Shampoo and toothpaste",
+      "amountCents": 950,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-127",
+      "description": "Replacement jeans",
+      "amountCents": 4800,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-128",
+      "description": "Running shoes",
+      "amountCents": 6500,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-129",
+      "description": "Laundry detergent and cleaning spray",
+      "amountCents": 1800,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-130",
+      "description": "Replacement phone charger",
+      "amountCents": 2200,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-131",
+      "description": "One-off replacement desk chair",
+      "amountCents": 14500,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-132",
+      "description": "One-off microwave replacement",
+      "amountCents": 9500,
+      "expectedCategoryIds": [
+        "other"
+      ],
+      "clarity": "clear"
+    },
+    {
+      "id": "demo-purchase-133",
+      "description": "Amazon order",
+      "amountCents": 1999,
+      "expectedCategoryIds": [
+        "other",
+        "groceries",
+        "fun"
+      ],
+      "clarity": "ambiguous",
+      "note": "The item is unknown; do not infer a new category from the merchant alone."
+    },
+    {
+      "id": "demo-purchase-134",
+      "description": "Target",
+      "amountCents": 2840,
+      "expectedCategoryIds": [
+        "other",
+        "groceries"
+      ],
+      "clarity": "ambiguous",
+      "note": "Could be groceries, clothing, or household supplies."
+    },
+    {
+      "id": "demo-purchase-135",
+      "description": "Walmart run",
+      "amountCents": 4200,
+      "expectedCategoryIds": [
+        "groceries",
+        "other"
+      ],
+      "clarity": "ambiguous",
+      "note": "Merchant alone does not identify the purchase."
+    },
+    {
+      "id": "demo-purchase-136",
+      "description": "Paid Sam back",
+      "amountCents": 1500,
+      "expectedCategoryIds": [],
+      "clarity": "ambiguous",
+      "note": "No purchase purpose is supplied."
+    },
+    {
+      "id": "demo-purchase-137",
+      "description": "Campus bookstore",
+      "amountCents": 1200,
+      "expectedCategoryIds": [
+        "other",
+        "groceries"
+      ],
+      "clarity": "ambiguous",
+      "note": "Could be course supplies or snacks; ask what was bought."
+    },
+    {
+      "id": "demo-purchase-138",
+      "description": "Shell",
+      "amountCents": 1700,
+      "expectedCategoryIds": [
+        "transport",
+        "groceries",
+        "dining"
+      ],
+      "clarity": "ambiguous",
+      "note": "Could be fuel or food."
+    },
+    {
+      "id": "demo-purchase-139",
+      "description": "Costco",
+      "amountCents": 2200,
+      "expectedCategoryIds": [
+        "groceries",
+        "transport",
+        "other"
+      ],
+      "clarity": "ambiguous",
+      "note": "Could be groceries, fuel, or merchandise."
+    },
+    {
+      "id": "demo-purchase-140",
+      "description": "Monthly subscription",
+      "amountCents": 3200,
+      "expectedCategoryIds": [
+        "fun",
+        "utilities",
+        "other"
+      ],
+      "clarity": "ambiguous",
+      "note": "The service is unspecified."
+    },
+    {
+      "id": "demo-purchase-141",
+      "description": "Lunch and groceries",
+      "amountCents": 2400,
+      "expectedCategoryIds": [
+        "dining",
+        "groceries"
+      ],
+      "clarity": "ambiguous",
+      "note": "Mixed purchase; one category may not describe the full amount."
+    },
+    {
+      "id": "demo-purchase-142",
+      "description": "Pet food and groceries",
+      "amountCents": 4800,
+      "expectedCategoryIds": [
+        "other",
+        "groceries"
+      ],
+      "clarity": "ambiguous",
+      "note": "Mixed purchase with a potential Pet Care component."
+    },
+    {
+      "id": "demo-purchase-143",
+      "description": "Gift for Alex",
+      "amountCents": 3500,
+      "expectedCategoryIds": [
+        "other",
+        "fun"
+      ],
+      "clarity": "ambiguous",
+      "note": "The gift item and intended category preference are unknown."
+    },
+    {
+      "id": "demo-purchase-144",
+      "description": "Delivery fee",
+      "amountCents": 1800,
+      "expectedCategoryIds": [
+        "dining",
+        "groceries",
+        "other"
+      ],
+      "clarity": "ambiguous",
+      "note": "The delivered item is unspecified."
+    }
+  ]
+}

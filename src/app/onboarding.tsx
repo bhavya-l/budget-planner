@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, Button, Card, Muted, Pill, Row, Screen, Spacer, Title } from '@/components/ui';
 import { Colors, FontSize, Radius, Spacing } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
-import { useBudget } from '@/lib/store';
+import { newId, useBudget } from '@/lib/store';
 
 /**
  * First-launch setup.
@@ -18,10 +18,10 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { state, dispatch } = useBudget();
   const [step, setStep] = useState(0);
-  const [income, setIncome] = useState(String(state.settings.monthlyIncome));
+  const [income, setIncome] = useState(state.settings.monthlyIncome ? String(state.settings.monthlyIncome) : '');
   const goal = state.goals[0];
-  const [goalName, setGoalName] = useState(goal?.name ?? 'Emergency Fund');
-  const [goalTarget, setGoalTarget] = useState(String(goal?.target ?? 1500));
+  const [goalName, setGoalName] = useState(goal?.name ?? '');
+  const [goalTarget, setGoalTarget] = useState(goal ? String(goal.target) : '');
 
   const finish = () => {
     dispatch({ type: 'UPDATE_SETTINGS', patch: { onboarded: true, monthlyIncome: Number(income) || 0 } });
@@ -30,6 +30,11 @@ export default function OnboardingScreen() {
         type: 'UPDATE_GOAL',
         goalId: goal.id,
         patch: { name: goalName.trim() || 'My goal', target: Number(goalTarget) || 0 },
+      });
+    } else if (goalName.trim() && Number.isFinite(Number(goalTarget)) && Number(goalTarget) > 0) {
+      dispatch({
+        type: 'ADD_GOAL',
+        goal: { id: newId('g'), name: goalName.trim(), target: Number(goalTarget), saved: 0, monthlyContribution: 0 },
       });
     }
   };
@@ -68,12 +73,12 @@ export default function OnboardingScreen() {
         <>
           <Title>What are you working toward?</Title>
           <Body>
-            Suggestions are built around your goal, not a generic rulebook. One is enough to start.
+            Suggestions are built around your goal, not a generic rulebook. You can add one now or leave this blank for later.
           </Body>
           <Spacer />
           <Card>
             <Muted>Goal</Muted>
-            <TextInput value={goalName} onChangeText={setGoalName} style={styles.input} />
+            <TextInput placeholder="e.g. Emergency Fund" value={goalName} onChangeText={setGoalName} style={styles.input} />
             <Muted>Target amount</Muted>
             <Row>
               <Text style={styles.currency}>$</Text>

@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Spacing, font } from '@/constants/theme';
+import { buildDemoPurchases } from '@/lib/demoPurchases';
 import { formatMoney } from '@/lib/format';
 import { groupByDay } from '@/lib/graph';
 import { useBudget } from '@/lib/store';
@@ -15,16 +17,33 @@ import { useBudget } from '@/lib/store';
  */
 export default function EntriesScreen() {
   const router = useRouter();
-  const { state, categoryById } = useBudget();
+  const { state, dispatch, categoryById } = useBudget();
+  const [demoMessage, setDemoMessage] = useState('');
+  const populateDemo = () => {
+    try {
+      const transactions = buildDemoPurchases(state.categories);
+      dispatch({ type: 'LOAD_DEMO_TRANSACTIONS', transactions });
+      setDemoMessage(`Loaded ${transactions.length} pre-categorized sample purchases for last month and this month. Your own entries were kept.`);
+    } catch (cause) {
+      setDemoMessage(cause instanceof Error ? cause.message : 'Could not load sample purchases.');
+    }
+  };
   const days = groupByDay(state.transactions);
   const dailyAllowance = state.categories.reduce((a, c) => a + c.budget, 0) / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
 
   return (
     <Screen>
       <Button label="＋  Add an entry" onPress={() => router.push('/add-expense')} />
-      <Muted>
-        Your plan works out to about {formatMoney(Math.round(dailyAllowance))} a day. Days above that are marked, not punished.
-      </Muted>
+      <Row>
+        <Muted style={{ flex: 1 }}>
+          Your plan works out to about {formatMoney(Math.round(dailyAllowance))} a day. Days above that are marked, not punished.
+        </Muted>
+        <View>
+          <Button label="DEMO" variant="ghost" onPress={populateDemo} accessibilityLabel="Load sample purchases" />
+          <Button label="View demo report" variant="ghost" onPress={() => router.push('./demo-report')} />
+        </View>
+      </Row>
+      {demoMessage ? <View accessibilityLiveRegion="polite"><Muted>{demoMessage}</Muted></View> : null}
 
       {days.length === 0 ? (
         <Card>
