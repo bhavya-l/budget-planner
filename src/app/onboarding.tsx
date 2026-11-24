@@ -1,3 +1,5 @@
+import { GoalSetup } from '@/components/GoalSetup';
+import { emptyGoalSetup, goalSetupProblem, savingsPlan } from '@/lib/goalSetup';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -19,16 +21,14 @@ export default function OnboardingScreen() {
   const [draft, setDraft] = useState(() => categoryDraft(state.categories));
   const [revision, setRevision] = useState(state.categoryRevision);
   const [existingIds, setExistingIds] = useState(() => new Set(state.categories.map(c => c.id)));
-  const goal = state.goals[0];
-  const [goalName, setGoalName] = useState(goal?.name ?? '');
-  const [goalTarget, setGoalTarget] = useState(goal ? String(goal.target) : '');
+  const [goals, setGoals] = useState(emptyGoalSetup);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const incomeCents = moneyCents(income);
   const categoryError = draftProblem(draft);
-  const wantsGoal = !!(goalName.trim() || goalTarget.trim());
-  const targetCents = moneyCents(goalTarget);
-  const validGoal = !wantsGoal || (!!goalName.trim() && targetCents !== null && targetCents > 0);
+  const goalError = goalSetupProblem(goals, draft, incomeCents ?? 0);
+  const plan = savingsPlan(draft, incomeCents ?? 0, goals);
+  const validGoal = !goalError;
   const stale = revision !== state.categoryRevision;
   const canContinue = step === 0 ? incomeCents !== null : step === 1 ? !categoryError : step === 2 ? validGoal : true;
 
@@ -36,13 +36,24 @@ export default function OnboardingScreen() {
     if (busy || incomeCents === null || categoryError || !validGoal || stale) return;
     setBusy(true); setError('');
     try {
-      await saveCategoryList(finishCategories(draft), revision);
-      if (wantsGoal) {
-        const patch = { name: goalName.trim(), target: targetCents! / 100 };
-        if (goal) dispatch({ type: 'UPDATE_GOAL', goalId: goal.id, patch });
-        else dispatch({ type: 'ADD_GOAL', goal: { id: newId('g'), ...patch, saved: 0, monthlyContribution: 0 } });
+      await saveCategoryList(finishCategories(plan.categories), revision);
+      for (const g of goals.custom) {
+        if (!state.goals.some(existing => existing.id === g.id)) dispatch({ type: 'ADD_GOAL', goal: {
+          id: g.id, name: g.name.trim(), target: moneyCents(g.amount)! / 100, saved: 0, monthlyContribution: 0,
+        } });
       }
-      dispatch({ type: 'UPDATE_SETTINGS', patch: { monthlyIncome: incomeCents / 100, onboarded: true } });
+      const now = new Date();
+      dispatch({ type: 'UPDATE_SETTINGS', patch: {
+        monthlyIncome: incomeCents / 100, onboarded: true,
+        monthlySavingsPlan: {
+          month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+          incomeCents,
+          target: plan.target / 100, mode: goals.mode, value: Number(goals.value),
+          allocationMethod: 'income-share',
+          overrides: Object.fromEntries(draft.filter(c => c.elasticity === 'elastic' && goals.overrides[c.id] !== undefined)
+            .map(c => [c.id, (plan.contributions[c.id] ?? 0) / 100])),
+        },
+      } });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not save setup. Your draft has been kept.');
     } finally { setBusy(false); }
@@ -82,7 +93,8 @@ export default function OnboardingScreen() {
         {stale || error ? <View style={styles.status}>{status}</View> : null}
         <CategorySetup draft={draft} onChange={setDraft} existingIds={existingIds} incomeCents={incomeCents ?? 0}
           onBack={() => setStep(0)} onContinue={() => setStep(2)} />
-      </> : <>
+      </> : step === 2 ? <GoalSetup draft={goals} onChange={setGoals} categories={draft} income={incomeCents ?? 0}
+        onBack={() => setStep(1)} onContinue={() => setStep(3)} /> : <>
       <ScrollView key={step} style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     {step === 0 ? <>
       <Title>Start with your monthly income</Title>
@@ -96,33 +108,27 @@ export default function OnboardingScreen() {
       {income.trim() && incomeCents === null ? <Text style={styles.error}>Enter a nonnegative amount with up to two decimal places.</Text> : null}
     </> : null}
 
-    {step === 2 ? <>
-      <Title>What are you working toward?</Title>
-      <Body>Add a savings goal, or leave this blank for later.</Body>
-      <Card>
-        <Muted>Goal name</Muted>
-        <TextInput accessibilityLabel="Goal name" value={goalName} onChangeText={setGoalName}
-          placeholder="e.g. Emergency fund" style={styles.input} />
-        <Muted>Total target ($)</Muted>
-        <TextInput accessibilityLabel="Goal target in dollars" value={goalTarget} onChangeText={setGoalTarget}
-          keyboardType="decimal-pad" placeholder="Enter target" style={styles.input} />
-        <Muted>This is a total savings target, not a monthly budget allocation.</Muted>
-      </Card>
-      {!validGoal ? <Text style={styles.error}>Enter a goal name and a target greater than 0, or leave both fields blank.</Text> : null}
-    </> : null}
-
     {step === 3 ? <>
       <Title>Your starting plan</Title>
       <Body>Review your categories and monthly amounts. Saving makes this the list used throughout the app.</Body>
-      <AllocationSummary draft={draft} incomeCents={incomeCents ?? 0} />
+      <AllocationSummary draft={plan.categories} incomeCents={incomeCents ?? 0} />
       <Button label="Edit income" variant="ghost" disabled={busy} onPress={() => setStep(0)} />
       <SectionHeader title="Monthly category budgets" />
-      <Card>{draft.map(c => <Row key={c.id} style={styles.spread}>
-        <Row style={{ flex: 1 }}><CategoryIcon category={c} size={28} /><Body style={{ flexShrink: 1 }}>{c.name}</Body></Row><Body>{formatMoney((moneyCents(c.amount) ?? 0) / 100)}</Body>
+      <Muted>For flexible categories, Current is what you entered and Goal includes your savings plan. Confirming saves the goal amounts; fixed budgets stay unchanged.</Muted>
+      <Card>{plan.categories.map(c => <Row key={c.id} style={styles.spread}>
+        <Row style={{ flex: 1 }}><CategoryIcon category={c} size={28} /><Body style={{ flexShrink: 1 }}>{c.name}</Body></Row>
+        {c.elasticity === 'elastic' ? <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          <Muted>Current · {formatMoney((moneyCents(draft.find(original => original.id === c.id)?.amount ?? '') ?? 0) / 100)}</Muted>
+          <Body style={{ color: Colors.onPace, ...font('600') }}>Goal · {formatMoney((moneyCents(c.amount) ?? 0) / 100)}</Body>
+        </View> : <Body>{formatMoney((moneyCents(c.amount) ?? 0) / 100)}</Body>}
       </Row>)}</Card>
       <Button label="Edit categories" variant="ghost" disabled={busy} onPress={() => setStep(1)} />
-      <Card><Body>{wantsGoal ? `${goalName.trim()} · ${formatMoney((targetCents ?? 0) / 100)} target` : 'No savings goal yet'}</Body></Card>
-      <Button label="Edit goal" variant="ghost" disabled={busy} onPress={() => setStep(2)} />
+      <Card>
+        <Body>Monthly savings target: {formatMoney(plan.target / 100)}</Body>
+        {plan.shortfall > 0 ? <Text style={styles.error}>Target shortfall: {formatMoney(plan.shortfall / 100)}. You can still confirm this plan.</Text> : null}
+        {goals.custom.map(g => <Body key={g.id}>{g.name.trim()} · {formatMoney(moneyCents(g.amount)! / 100)} target</Body>)}
+      </Card>
+      <Button label="Edit goals" variant="ghost" disabled={busy} onPress={() => setStep(2)} />
       <Muted>Budgets above your income are allowed. Unallocated money stays available as a buffer. You can edit amounts later in What-if.</Muted>
     </> : null}
 

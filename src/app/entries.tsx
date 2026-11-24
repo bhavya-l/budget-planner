@@ -24,7 +24,6 @@ export default function EntriesScreen() {
     try {
       const transactions = buildDemoPurchases(state.categories);
       dispatch({ type: 'LOAD_DEMO_TRANSACTIONS', transactions });
-      setDemoMessage(`Loaded ${transactions.length} pre-categorized sample purchases for last month and this month. Your own entries were kept.`);
     } catch (cause) {
       setDemoMessage(cause instanceof Error ? cause.message : 'Could not load sample purchases.');
     }
@@ -40,7 +39,7 @@ export default function EntriesScreen() {
           Your plan works out to about {formatMoney(Math.round(dailyAllowance))} a day. Days above that are marked, not punished.
         </Muted>
         <View>
-          <Button label="DEMO" variant="ghost" onPress={populateDemo} accessibilityLabel="Load sample purchases" />
+          <Button label="DEMO" variant="ghost" onPress={populateDemo} accessibilityLabel="Load sample purchases and October savings goal" />
           <Button label="View demo report" variant="ghost" onPress={() => router.push('./demo-report')} />
         </View>
       </Row>

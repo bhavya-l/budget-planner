@@ -1,5 +1,5 @@
 import { resetMonthlyReportRequests, type CachedMonthlyReport } from './monthlyReport';
-import { DEMO_TRANSACTION_PREFIX } from './demoPurchases';
+import { DEMO_OCTOBER_SAVINGS_PLAN, DEMO_TRANSACTION_PREFIX } from './demoPurchases';
 import { generatedRecommendationIsCurrent, suggestionContext } from './recommendations';
 import { resetSuggestionCache } from './suggestionCache';
 import { isValidGoal } from './goalValidation';
@@ -32,6 +32,8 @@ export interface AppState {
   recommendations: Recommendation[];
   notifications: AppNotification[];
   goals: Goal[];
+  /** Loaded only by DEMO; does not replace the user's savings plan. */
+  demoMonthlySavingsPlan?: Settings['monthlySavingsPlan'];
   settings: Settings;
   recommendationSnapshot?: { fingerprint: string; asOf: string };
 }
@@ -78,7 +80,7 @@ function reduceAction(state: AppState, action: Action): AppState {
     case 'RECONCILE': return state;
     case 'SAVE_MONTHLY_REPORT': return { ...state, latestMonthlyReport: action.cached };
     case 'LOAD_DEMO_TRANSACTIONS':
-      return { ...state, transactions: [
+      return { ...state, demoMonthlySavingsPlan: { ...DEMO_OCTOBER_SAVINGS_PLAN, overrides: {} }, transactions: [
         ...state.transactions.filter(transaction => !transaction.id.startsWith(DEMO_TRANSACTION_PREFIX)),
         ...action.transactions,
       ] };
