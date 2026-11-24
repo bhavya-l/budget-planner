@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,7 +39,7 @@ function BudgetRow({ category, incomeCents, update, edit }: {
   const maximum = Math.max(1000, Math.ceil(incomeCents / 100 * 1.5 / 100) * 100, Math.ceil((cents ?? 0) / 100 / 100) * 100);
   return <View style={styles.budgetRow}>
     <Row>
-      <View style={styles.emoji}><Text style={{ fontSize: 19 }}>{category.emoji}</Text></View>
+      <CategoryIcon category={category} size={34} />
       <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${category.name || 'new category'}`} onPress={edit} style={styles.categoryName}>
         <Text numberOfLines={1} style={styles.name}>{category.name || 'New category'}</Text>
         <Text style={styles.rowNote}>{category.elasticity === 'fixed' ? 'Fixed' : 'Flexible'} · Edit</Text>
@@ -166,7 +167,7 @@ export function CategorySetup({ draft, onChange, existingIds, incomeCents, onBac
             {draft.map(c => <View key={c.id} style={styles.editorRow}>
               <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === c.id }} style={styles.editorToggle}
                 onPress={() => setExpanded(expanded === c.id ? null : c.id)}>
-                <Text style={styles.name}>{c.emoji} {c.name || 'New category'}</Text>
+                <Row style={{ flex: 1 }}><CategoryIcon category={c} size={28} /><Text style={styles.name}>{c.name || 'New category'}</Text></Row>
                 <Ionicons name={expanded === c.id ? 'chevron-up' : 'chevron-down'} size={16} color={Colors.textMuted} />
               </Pressable>
               {expanded === c.id ? <View style={styles.editorFields}>
@@ -209,7 +210,6 @@ const styles = StyleSheet.create({
   editLabel: { ...font('500'), fontSize: 12, color: Colors.text },
   rows: { paddingHorizontal: 20 },
   budgetRow: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: Colors.border },
-  emoji: { width: 34, height: 34, borderRadius: 12, backgroundColor: Colors.surface, alignItems: 'center', justifyContent: 'center' },
   categoryName: { flex: 1, minWidth: 0, minHeight: 40, justifyContent: 'center' },
   name: { ...font('600'), color: Colors.text, fontSize: 14 },
   rowNote: { ...font('400'), fontSize: 10, color: Colors.textMuted, marginTop: 2 },

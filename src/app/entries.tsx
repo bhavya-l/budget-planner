@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
@@ -77,7 +78,7 @@ export default function EntriesScreen() {
                         : router.push({ pathname: '/review-expense', params: { id: t.id } })
                     }
                     style={styles.row}>
-                    <Text style={styles.emoji}>{c?.emoji ?? '📦'}</Text>
+                    <CategoryIcon category={c} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.description}>{t.description}</Text>
                       <Muted>
@@ -111,7 +112,6 @@ const styles = StyleSheet.create({
   totalRow: { justifyContent: 'space-between', paddingBottom: Spacing.sm },
   total: { fontSize: FontSize.md, ...font('700'), color: Colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
-  emoji: { fontSize: 18, width: 26, textAlign: 'center' },
   description: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
   amount: { fontSize: FontSize.md, color: Colors.text, ...font('600') },
 });

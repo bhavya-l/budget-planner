@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import Slider from '@react-native-community/slider';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -138,9 +139,7 @@ export default function WhatIfScreen() {
             <View key={c.id} style={[styles.sliderBlock, focused && styles.focused]}>
               {i > 0 && !focused ? <Divider /> : null}
               <Row style={{ justifyContent: 'space-between' }}>
-                <Text style={styles.sliderName}>
-                  {c.emoji} {c.name}
-                </Text>
+                <Row style={{ flex: 1 }}><CategoryIcon category={c} size={28} /><Text style={styles.sliderName}>{c.name}</Text></Row>
                 <Row>
                   {delta !== 0 ? (
                     <Pill
@@ -177,9 +176,7 @@ export default function WhatIfScreen() {
           <View key={c.id}>
             {i > 0 ? <Divider /> : null}
             <Row style={styles.fixedRow}>
-              <Text style={styles.sliderName}>
-                {c.emoji} {c.name}
-              </Text>
+              <Row style={{ flex: 1 }}><CategoryIcon category={c} size={28} /><Text style={styles.sliderName}>{c.name}</Text></Row>
               <Row>
                 <Pill label="Recurring" />
                 <Text style={styles.sliderValue}>{formatMoney(baseline[c.id])}</Text>

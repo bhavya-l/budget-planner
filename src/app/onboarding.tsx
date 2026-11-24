@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -117,7 +118,7 @@ export default function OnboardingScreen() {
       <Button label="Edit income" variant="ghost" disabled={busy} onPress={() => setStep(0)} />
       <SectionHeader title="Monthly category budgets" />
       <Card>{draft.map(c => <Row key={c.id} style={styles.spread}>
-        <Body>{c.emoji} {c.name}</Body><Body>{formatMoney((moneyCents(c.amount) ?? 0) / 100)}</Body>
+        <Row style={{ flex: 1 }}><CategoryIcon category={c} size={28} /><Body style={{ flexShrink: 1 }}>{c.name}</Body></Row><Body>{formatMoney((moneyCents(c.amount) ?? 0) / 100)}</Body>
       </Row>)}</Card>
       <Button label="Edit categories" variant="ghost" disabled={busy} onPress={() => setStep(1)} />
       <Card><Body>{wantsGoal ? `${goalName.trim()} · ${formatMoney((targetCents ?? 0) / 100)} target` : 'No savings goal yet'}</Body></Card>

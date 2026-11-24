@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -12,7 +13,7 @@ import { Button, Muted, Pill, Row, Subtitle } from './ui';
 /**
  * Dropdown-style category field. Tapping opens a bottom sheet listing the
  * budget's categories plus a "New category" option that creates one on the
- * spot (name, emoji, optional monthly plan) and selects it.
+ * spot (name and optional monthly plan) and selects it.
  */
 export function CategoryPicker({
   value,
@@ -26,7 +27,6 @@ export function CategoryPicker({
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState('');
   const [budget, setBudget] = useState('');
   const [error, setError] = useState('');
 
@@ -49,7 +49,7 @@ export function CategoryPicker({
     const category: Category = {
       id: newId('cat'),
       name: trimmed,
-      emoji: emoji.trim() || '🏷️',
+      emoji: '📦',
       budget: Math.max(0, Number(budget) || 0),
       elasticity: 'elastic',
       recurring: false,
@@ -61,7 +61,6 @@ export function CategoryPicker({
       return;
     }
     setName('');
-    setEmoji('');
     setBudget('');
     pick(category.id);
   };
@@ -75,7 +74,7 @@ export function CategoryPicker({
         style={({ pressed }) => [styles.field, pressed && { opacity: 0.7 }]}>
         {selected ? (
           <Row style={{ flex: 1 }}>
-            <Text style={styles.emoji}>{selected.emoji}</Text>
+            <CategoryIcon category={selected} />
             <Text style={styles.fieldText}>{selected.name}</Text>
           </Row>
         ) : (
@@ -111,15 +110,9 @@ export function CategoryPicker({
                   />
                 </View>
                 <Row style={{ gap: Spacing.md, alignItems: 'flex-end' }}>
-                  <View style={{ gap: Spacing.xs, width: 84 }}>
-                    <Muted>Emoji</Muted>
-                    <TextInput
-                      value={emoji}
-                      onChangeText={(v) => setEmoji([...v].slice(-2).join(''))}
-                      placeholder="🏷️"
-                      placeholderTextColor={Colors.textTertiary}
-                      style={[styles.input, { textAlign: 'center' }]}
-                    />
+                  <View style={{ gap: Spacing.xs, width: 60, alignItems: 'center' }}>
+                    <Muted>Icon</Muted>
+                    <CategoryIcon size={44} />
                   </View>
                   <View style={{ gap: Spacing.xs, flex: 1 }}>
                     <Muted>Monthly plan (optional)</Muted>
@@ -154,7 +147,7 @@ export function CategoryPicker({
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                       style={({ pressed }) => [styles.option, active && styles.optionActive, pressed && { opacity: 0.7 }]}>
-                      <Text style={styles.emoji}>{c.emoji}</Text>
+                      <CategoryIcon category={c} />
                       <Text style={[styles.optionText, active && font('600')]}>{c.name}</Text>
                       {c.elasticity === 'fixed' ? (
                         <Pill label="Fixed" color={Colors.fixed} background={Colors.background} />
@@ -192,7 +185,6 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   fieldText: { ...font('500'), fontSize: FontSize.md, color: Colors.text, letterSpacing: Tracking.ui },
-  emoji: { fontSize: 18, width: 26, textAlign: 'center' },
   backdropWrap: { flex: 1, justifyContent: 'flex-end' },
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(20,20,20,0.35)' },
   sheet: {

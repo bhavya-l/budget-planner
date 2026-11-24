@@ -54,6 +54,13 @@ connectivity. A fresh installation waits for category retrieval rather than usin
 a separate local default list. An empty successful response opens onboarding.
 Reset app clears local data and the shared backend list and returns to setup.
 
+Category artwork is rendered through `src/components/CategoryIcon.tsx` across
+setup, pickers, purchases, charts, and reports. The bundled transparent clay icons
+use distinct colors alongside visible category names. Stable category IDs select
+the artwork; legacy `emoji` values remain in the API and provide a compatibility
+mapping for older/custom categories. Unrecognized categories use the storage-box
+illustration. Assets and generation prompts live in `assets/images/categories`.
+
 The category setup UI separates illustrated template selection from allocation.
 Allocation uses short pages of sliders plus exact dollar inputs, with the income
 summary and navigation kept visible. Names and fixed/recurring settings live in

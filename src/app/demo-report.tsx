@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format';
 import { loadMonthlyReport, reportInput, summarizeReportSpending, type MonthlyReport, type ReportProposal } from '@/lib/monthlyReport';
 import { useBudget } from '@/lib/store';
 import { CategoryReviewPlan } from '@/components/CategoryReviewPlan';
+import { CategoryIcon } from '@/components/CategoryIcon';
 
 const reportTabs = [
   { id: 'overview', label: 'Overview' },
@@ -101,6 +102,7 @@ export default function DemoReportScreen() {
 }
 
 function CategorySpending({ snapshot, changed }: { snapshot: MonthlyReport['snapshot']; changed: Set<string> }) {
+  const { categoryById } = useBudget();
   const categories = [...snapshot.categories].sort((a, b) => b.spentCents - a.spentCents);
   const max = Math.max(1, ...categories.flatMap(c => [c.spentCents, c.budgetCents]));
   return <>
@@ -115,7 +117,7 @@ function CategorySpending({ snapshot, changed }: { snapshot: MonthlyReport['snap
           : `${formatMoney(Math.abs(difference) / 100)} ${over ? 'over budget' : 'under budget'}`;
         return <View key={c.categoryId} style={styles.barRow}>
           <Row style={styles.spreadRow}>
-            <Text style={styles.name}>{c.name}</Text>
+            <Row><CategoryIcon category={categoryById(c.categoryId) ?? { id: c.categoryId }} size={28} /><Text style={styles.name}>{c.name}</Text></Row>
             {changed.has(c.categoryId) ? <Pill label="Change proposed" color={Colors.approaching} background={Colors.approachingSoft} /> : null}
           </Row>
           <Row style={styles.spreadRow}>
