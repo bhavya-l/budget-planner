@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import type React from 'react';
@@ -72,7 +73,7 @@ export default function HomeScreen() {
                   <View key={t.id}>
                     {i > 0 ? <Divider /> : null}
                     <Row style={styles.entryRow}>
-                      <Text style={styles.entryEmoji}>{c?.emoji ?? '📦'}</Text>
+                      <CategoryIcon category={c} size={28} />
                       <Text style={styles.entryText} numberOfLines={1}>
                         {t.description}
                       </Text>
@@ -164,7 +165,6 @@ const styles = StyleSheet.create({
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingTop: 2 },
   bigNumber: { fontSize: FontSize.xxl, lineHeight: 44, ...font('700'), color: Colors.text, letterSpacing: Tracking.display },
   entryRow: { paddingVertical: 8 },
-  entryEmoji: { fontSize: 16, width: 22 },
   entryText: { flex: 1, fontSize: FontSize.sm, color: Colors.text, ...font('500'), letterSpacing: Tracking.ui },
   entryAmount: { fontSize: FontSize.sm, color: Colors.text, ...font('600') },
   reviewBanner: {

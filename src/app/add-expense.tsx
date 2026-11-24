@@ -3,6 +3,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategorySuggestions } from '@/components/CategorySuggestions';
 import { Button, Muted, Row, Screen } from '@/components/ui';
 import { Colors, ControlHeight, FontSize, Radius, Spacing, Tracking, font } from '@/constants/theme';
@@ -153,10 +154,15 @@ export default function AddExpenseScreen() {
         </Text>
       ) : null}
 
+      <View style={{ flex: 1 }} />
+
       {ready && selected ? (
-        <Muted style={{ textAlign: 'center', marginTop: Spacing.sm }}>
-          {formatMoney(parsedAmount)} · {trimmedName} · {selected.emoji} {selected.name}
-        </Muted>
+        <Row style={{ justifyContent: 'center' }}>
+          <CategoryIcon category={selected} size={24} />
+          <Muted style={{ textAlign: 'center', flexShrink: 1 }}>
+            {formatMoney(parsedAmount)} · {trimmedName} · {selected.name}
+          </Muted>
+        </Row>
       ) : null}
       <Button label="Save entry" onPress={save} disabled={!ready || !selectedId} />
       <Button label="Cancel" variant="ghost" onPress={() => router.back()} />

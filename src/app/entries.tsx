@@ -1,9 +1,12 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button, Card, Divider, Muted, Pill, Row, Screen, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Spacing, font } from '@/constants/theme';
+import { buildDemoPurchases } from '@/lib/demoPurchases';
 import { formatMoney } from '@/lib/format';
 import { groupByDay } from '@/lib/graph';
 import { useBudget } from '@/lib/store';
@@ -15,16 +18,32 @@ import { useBudget } from '@/lib/store';
  */
 export default function EntriesScreen() {
   const router = useRouter();
-  const { state, categoryById } = useBudget();
+  const { state, dispatch, categoryById } = useBudget();
+  const [demoMessage, setDemoMessage] = useState('');
+  const populateDemo = () => {
+    try {
+      const transactions = buildDemoPurchases(state.categories);
+      dispatch({ type: 'LOAD_DEMO_TRANSACTIONS', transactions });
+    } catch (cause) {
+      setDemoMessage(cause instanceof Error ? cause.message : 'Could not load sample purchases.');
+    }
+  };
   const days = groupByDay(state.transactions);
   const dailyAllowance = state.categories.reduce((a, c) => a + c.budget, 0) / new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
 
   return (
     <Screen>
       <Button label="＋  Add an entry" onPress={() => router.push('/add-expense')} />
-      <Muted>
-        Your plan works out to about {formatMoney(Math.round(dailyAllowance))} a day. Days above that are marked, not punished.
-      </Muted>
+      <Row>
+        <Muted style={{ flex: 1 }}>
+          Your plan works out to about {formatMoney(Math.round(dailyAllowance))} a day. Days above that are marked, not punished.
+        </Muted>
+        <View>
+          <Button label="DEMO" variant="ghost" onPress={populateDemo} accessibilityLabel="Load sample purchases and October savings goal" />
+          <Button label="View demo report" variant="ghost" onPress={() => router.push('./demo-report')} />
+        </View>
+      </Row>
+      {demoMessage ? <View accessibilityLiveRegion="polite"><Muted>{demoMessage}</Muted></View> : null}
 
       {days.length === 0 ? (
         <Card>
@@ -58,7 +77,7 @@ export default function EntriesScreen() {
                         : router.push({ pathname: '/review-expense', params: { id: t.id } })
                     }
                     style={styles.row}>
-                    <Text style={styles.emoji}>{c?.emoji ?? '📦'}</Text>
+                    <CategoryIcon category={c} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.description}>{t.description}</Text>
                       <Muted>
@@ -92,7 +111,6 @@ const styles = StyleSheet.create({
   totalRow: { justifyContent: 'space-between', paddingBottom: Spacing.sm },
   total: { fontSize: FontSize.md, ...font('700'), color: Colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
-  emoji: { fontSize: 18, width: 26, textAlign: 'center' },
   description: { fontSize: FontSize.md, color: Colors.text, ...font('500') },
   amount: { fontSize: FontSize.md, color: Colors.text, ...font('600') },
 });

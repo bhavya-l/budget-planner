@@ -31,7 +31,7 @@ SplashScreen.preventAutoHideAsync();
  */
 function RootNavigator() {
   const { state } = useBudget();
-  const onboarded = state.settings.onboarded;
+  const onboarded = state.settings.onboarded && state.categories.length > 0;
 
   return (
     <Stack
@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="index" options={{ headerShown: false }} />
 
         {/* Section details */}
+        <Stack.Screen name="demo-report" options={{ title: 'Monthly review' }} />
         <Stack.Screen name="entries" options={{ title: 'Daily entries' }} />
         <Stack.Screen name="suggestions" options={{ title: 'Daily suggestions' }} />
         <Stack.Screen name="graph" options={{ title: 'Overall budget' }} />

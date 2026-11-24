@@ -3,7 +3,7 @@ export async function requestJson(
   endpoint: string | undefined,
   signal?: AbortSignal,
   body?: unknown,
-  methodOrOptions: 'PUT' | { method?: 'PUT'; timeoutMs?: number; allowDevelopmentHttp?: boolean; validationErrorMessage?: string } = {},
+  methodOrOptions: 'PUT' | { method?: 'PUT'; timeoutMs?: number; allowDevelopmentHttp?: boolean; validationErrorMessage?: string; readErrorDetail?: boolean } = {},
 ): Promise<unknown> {
   const options = typeof methodOrOptions === 'string' ? { method: methodOrOptions } : methodOrOptions;
   if (!endpoint?.trim()) throw new Error('The service isn’t available yet.');
@@ -51,6 +51,10 @@ export async function requestJson(
       throw new Error('Couldn’t reach the service. Check your connection and try again.');
     });
     if (!response.ok) {
+      if (options.readErrorDetail) {
+        const errorBody = await response.json().catch(() => null);
+        if (typeof errorBody?.detail === 'string') throw new Error(errorBody.detail);
+      }
       if (response.status === 409) throw new Error('Categories changed elsewhere. Refresh categories and review your changes before saving again.');
       if (options.method === 'PUT' && response.status === 422) throw new Error('The changes are invalid. Use unique category names and keep existing categories.');
       if (response.status === 429) throw new Error('The service is busy. Please try again later.');

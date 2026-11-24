@@ -19,7 +19,7 @@ function validateSnapshot(value: unknown): CategorySnapshot {
   const result = value.categories;
   const archived: unknown = 'archivedCategories' in value ? value.archivedCategories : [];
   const appliedMonth: unknown = 'appliedMonth' in value ? value.appliedMonth : null;
-  if (!validCategories(result) || !result.length || !validCategories(archived) ||
+  if (!validCategories(result) || !validCategories(archived) ||
       archived.some(category => result.some(active => active.id === category.id)) ||
       !(appliedMonth === null || typeof appliedMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(appliedMonth))) {
     throw new Error('The category service returned invalid categories.');
@@ -33,4 +33,18 @@ export async function getCategories(endpoint: string | undefined, signal?: Abort
 
 export async function saveCategories(endpoint: string | undefined, snapshot: CategorySnapshot): Promise<CategorySnapshot> {
   return validateSnapshot(await requestJson(endpoint, undefined, snapshot, { method: 'PUT', allowDevelopmentHttp: true }));
+}
+
+export async function resetCategories(endpoint: string | undefined): Promise<CategorySnapshot> {
+  if (!endpoint) throw new Error('Category service is not configured.');
+  return validateSnapshot(await requestJson(new URL('/api/categories/reset', endpoint).toString(),
+    undefined, {}, { allowDevelopmentHttp: true, readErrorDetail: true }));
+}
+
+export async function applyCategoryReview(snapshot: CategorySnapshot, effectiveMonth: string): Promise<CategorySnapshot> {
+  const base = process.env.EXPO_PUBLIC_CATEGORIES_URL;
+  if (!base) throw new Error('Category service is not configured.');
+  return validateSnapshot(await requestJson(new URL('/api/categories/apply-review', base).toString(), undefined,
+    { revision: snapshot.revision, categories: snapshot.categories, effectiveMonth,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, { readErrorDetail: true, allowDevelopmentHttp: true }));
 }

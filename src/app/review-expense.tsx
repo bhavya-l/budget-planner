@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -57,9 +58,8 @@ export default function ReviewExpenseScreen() {
         </Row>
         <Row>
           <Muted>Our guess:</Muted>
-          <Text style={styles.guess}>
-            {guessed?.emoji} {guessed?.name}
-          </Text>
+          <CategoryIcon category={guessed} size={24} />
+          <Text style={styles.guess}>{guessed?.name ?? 'Uncategorized'}</Text>
           <Pill
             label={`${describeConfidence(current.confidence)} confidence`}
             color={Colors.approaching}
@@ -79,7 +79,7 @@ export default function ReviewExpenseScreen() {
               key={c.id}
               onPress={() => confirm(c.id)}
               style={({ pressed }) => [styles.chip, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.chipEmoji}>{c.emoji}</Text>
+              <CategoryIcon category={c} size={24} />
               <Text style={styles.chipLabel}>{c.name}</Text>
             </Pressable>
           ))}
@@ -108,6 +108,5 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceStrong,
     borderRadius: Radius.pill,
   },
-  chipEmoji: { fontSize: 16 },
   chipLabel: { fontSize: FontSize.sm, color: Colors.text, ...font('600') },
 });

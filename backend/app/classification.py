@@ -55,6 +55,8 @@ class ChoiceAnswer(BaseModel):
 @router.post("/classify", response_model=ClassificationResponse)
 async def classify(request: ClassificationRequest, http_request: Request) -> ClassificationResponse:
     categories = await load_categories(http_request.app.state.categories)
+    if not categories:
+        raise HTTPException(status_code=503, detail="Complete category setup before classifying purchases.")
     criteria = {category.id: category.name for category in categories}
     if not 1 <= len(criteria) <= 255 or len(criteria) != len(categories):
         raise HTTPException(status_code=503, detail="Classification needs 1–255 categories with unique IDs.")

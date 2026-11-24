@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { defaultSettings } from './mockData';
+import { defaultSettings } from './defaults';
 import type { AppState } from './store';
 
 // No accounts exist yet. Replace this namespace with an authenticated user ID

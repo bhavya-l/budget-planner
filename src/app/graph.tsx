@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -50,7 +51,7 @@ export default function GraphScreen() {
             <Pressable
               onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
               style={styles.row}>
-              <Text style={styles.emoji}>{category.emoji}</Text>
+              <CategoryIcon category={category} size={36} />
               <View style={{ flex: 1, gap: 6 }}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Row>
@@ -79,7 +80,6 @@ export default function GraphScreen() {
 const styles = StyleSheet.create({
   windowLabel: { fontSize: FontSize.lg, ...font('600'), color: Colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
-  emoji: { fontSize: 20, width: 28, textAlign: 'center' },
   name: { fontSize: FontSize.md, ...font('500'), color: Colors.text },
   amount: { fontSize: FontSize.sm, ...font('600'), color: Colors.text },
   of: { color: Colors.textMuted, ...font('400') },
