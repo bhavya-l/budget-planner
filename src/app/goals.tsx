@@ -43,6 +43,13 @@ export default function GoalsScreen() {
     <Screen>
       <Muted>Suggestions are built around these. Add what matters to you.</Muted>
 
+      {state.settings.monthlySavingsPlan ? <Card>
+        <Text style={styles.goalName}>Monthly savings · {state.settings.monthlySavingsPlan.month}</Text>
+        <Text style={styles.goalAmount}>{formatMoney(state.settings.monthlySavingsPlan.target)} target</Text>
+        <Muted>Your setup reductions are included in category budgets. This target is a plan, not a record of money saved.</Muted>
+        <Button label="Review budgets" variant="secondary" onPress={() => router.push('/what-if')} />
+      </Card> : null}
+
       {state.goals.map((g) => {
         const ratio = g.target > 0 ? g.saved / g.target : 0;
         const remaining = Math.max(0, g.target - g.saved);

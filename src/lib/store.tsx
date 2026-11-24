@@ -1,5 +1,5 @@
 import { resetMonthlyReportRequests, type CachedMonthlyReport } from './monthlyReport';
-import { DEMO_TRANSACTION_PREFIX } from './demoPurchases';
+import { DEMO_OCTOBER_SAVINGS_PLAN, DEMO_TRANSACTION_PREFIX } from './demoPurchases';
 import { generatedRecommendationIsCurrent, suggestionContext } from './recommendations';
 import { resetSuggestionCache } from './suggestionCache';
 import { isValidGoal } from './goalValidation';
@@ -32,6 +32,8 @@ export interface AppState {
   recommendations: Recommendation[];
   notifications: AppNotification[];
   goals: Goal[];
+  /** Loaded only by DEMO; does not replace the user's savings plan. */
+  demoMonthlySavingsPlan?: Settings['monthlySavingsPlan'];
   settings: Settings;
   recommendationSnapshot?: { fingerprint: string; asOf: string };
 }
@@ -78,7 +80,7 @@ function reduceAction(state: AppState, action: Action): AppState {
     case 'RECONCILE': return state;
     case 'SAVE_MONTHLY_REPORT': return { ...state, latestMonthlyReport: action.cached };
     case 'LOAD_DEMO_TRANSACTIONS':
-      return { ...state, transactions: [
+      return { ...state, demoMonthlySavingsPlan: { ...DEMO_OCTOBER_SAVINGS_PLAN, overrides: {} }, transactions: [
         ...state.transactions.filter(transaction => !transaction.id.startsWith(DEMO_TRANSACTION_PREFIX)),
         ...action.transactions,
       ] };
@@ -188,7 +190,7 @@ export function reducer(state: AppState, action: Action, now = new Date()): AppS
 interface BudgetContextValue {
   state: AppState;
   dispatch: React.Dispatch<Action>;
-  saveCategoryList: (categories: Category[]) => Promise<void>;
+  saveCategoryList: (categories: Category[], expectedRevision?: number) => Promise<void>;
   refreshCategories: () => Promise<CategorySnapshot>;
   categoriesSaving: boolean;
   resetApp: () => Promise<void>;
@@ -248,9 +250,9 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       setCategoryRequests(count => count - 1);
     }
   }, [endpoint]);
-  const saveCategoryList = useCallback(async (categories: Category[]) => {
+  const saveCategoryList = useCallback(async (categories: Category[], expectedRevision?: number) => {
     if (saving.current) throw new Error('A category save is already in progress.');
-    const revision = state.categoryRevision;
+    const revision = expectedRevision ?? state.categoryRevision;
     if (!revision) throw new Error('Load the shared categories before saving.');
     refreshVersion.current += 1;
     saving.current = true;
@@ -350,7 +352,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
 
   if (resetting) return <Text accessibilityRole="progressbar">Resetting app…</Text>;
   if (!ready) return <Text accessibilityRole="progressbar">Loading your budget...</Text>;
-  if (!state.categories.length) return <View style={{ padding: 24 }}>
+  if (!state.categoryRevision) return <View style={{ padding: 24 }}>
     <Text>{categoryError || 'Loading shared categories…'}</Text>
     {resetError ? <Text accessibilityRole="alert">Reset incomplete. {resetError}</Text> : null}
     <Button title={categoriesRefreshing ? "Refreshing…" : "Retry"} disabled={categoriesRefreshing} onPress={() => void refreshCategories().catch(() => {})} />

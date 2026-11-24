@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Button, Muted, Row, Screen } from '@/components/ui';
 import { Colors, ControlHeight, FontSize, Radius, Spacing, Tracking, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
@@ -164,9 +165,12 @@ export default function AddExpenseScreen() {
       <View style={{ flex: 1 }} />
 
       {canSave && selected ? (
-        <Muted style={{ textAlign: 'center' }}>
-          {formatMoney(parsedAmount)} · {name.trim()} · {selected.emoji} {selected.name}
-        </Muted>
+        <Row style={{ justifyContent: 'center' }}>
+          <CategoryIcon category={selected} size={24} />
+          <Muted style={{ textAlign: 'center', flexShrink: 1 }}>
+            {formatMoney(parsedAmount)} · {name.trim()} · {selected.name}
+          </Muted>
+        </Row>
       ) : null}
       <Button label="Save entry" onPress={save} disabled={!canSave} />
       <Button label="Cancel" variant="ghost" onPress={() => router.back()} />

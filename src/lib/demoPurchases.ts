@@ -1,7 +1,13 @@
 import pool from '../../demo/purchases.json';
-import type { Category, Transaction } from './types';
+import type { Category, Settings, Transaction } from './types';
 
 export const DEMO_TRANSACTION_PREFIX = 'generated-demo:';
+
+/** Fixed October fixture, independent of the user's actual income and current goal. */
+export const DEMO_OCTOBER_SAVINGS_PLAN: NonNullable<Settings['monthlySavingsPlan']> = {
+  month: '2026-10', incomeCents: 300_000, target: 450,
+  mode: 'percent', value: 15, allocationMethod: 'income-share', overrides: {},
+};
 
 /** Random, pre-categorized fixtures; this does not call or evaluate Jev. */
 export function buildDemoPurchases(categories: Category[], now = new Date()): Transaction[] {

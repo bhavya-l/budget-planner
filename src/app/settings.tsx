@@ -68,7 +68,7 @@ export default function SettingsScreen() {
 
       <SectionHeader title="Data" />
       <Card>
-        <Muted>Start a completely new run. Clear purchases, goals, income, reports, suggestions, and notification preferences. Restore default categories and budgets and clear applied reviews on the shared backend. This affects every client using that backend.</Muted>
+        <Muted>Start a completely new run. Clear purchases, goals, income, reports, suggestions, and notification preferences. Clear categories, budgets, and applied reviews on the shared backend, then choose your categories in setup. This affects every client using that backend.</Muted>
         <Button label="Reset app" variant="secondary" onPress={() => void resetApp()} />
       </Card>
     </Screen>

@@ -123,6 +123,18 @@ export interface NotificationPrefs {
 export interface Settings {
   onboarded: boolean;
   monthlyIncome: number;
+  /** Setup savings target; reductions are already included in the saved category budgets. */
+  monthlySavingsPlan?: {
+    month: string;
+    /** Income when this monthly plan was confirmed; absent in older saved plans. */
+    incomeCents?: number;
+    target: number;
+    mode: 'percent' | 'amount';
+    value: number;
+    /** Legacy records omit this and used percentage cuts; income-share overrides are dollars. */
+    allocationMethod?: 'income-share';
+    overrides: Record<string, number>;
+  };
   /**
    * Transactions categorized at or above this confidence are saved
    * automatically; below it the user is asked to confirm.

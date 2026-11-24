@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { CategoryIcon } from './CategoryIcon';
 import { Text, TextInput, View, StyleSheet } from 'react-native';
 import { Body, Button, Card, Muted, Pill, Row, SectionHeader, Subtitle } from './ui';
 import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
@@ -38,13 +39,13 @@ export function CategoryReviewPlan({ report, renderProposal }: { report: Monthly
     </View>)}
     <SectionHeader title="Before and after" />
     <Card><Subtitle>Current categories</Subtitle>
-      {baseline.map(c => <Row key={c.id} style={styles.row}><Body>{c.name}</Body><Muted>{formatMoney(c.budget)}{plan.removed.has(c.id) ? ' · Replaced' : ''}</Muted></Row>)}
+      {baseline.map(c => <Row key={c.id} style={styles.row}><Row><CategoryIcon category={c} size={28} /><Body>{c.name}</Body></Row><Muted>{formatMoney(c.budget)}{plan.removed.has(c.id) ? ' · Replaced' : ''}</Muted></Row>)}
       <Body>Total monthly budget: {formatMoney(before / 100)}</Body>
     </Card>
     <Card><Subtitle>Proposed for {effectiveMonth}</Subtitle>
       <Muted>Budgets are combined for merges and divided evenly for splits. Additions share Other’s budget. Adjust the amounts below. Changing a decision resets these edits.</Muted>
       {edited.map(c => <View key={c.id} style={{ gap: Spacing.xs }}>
-        <Row style={styles.row}><Body>{c.name}</Body>{plan.added.has(c.id) ? <Pill label="New" color={Colors.approaching} background={Colors.approachingSoft} /> : null}</Row>
+        <Row style={styles.row}><Row><CategoryIcon category={c} size={28} /><Body>{c.name}</Body></Row>{plan.added.has(c.id) ? <Pill label="New" color={Colors.approaching} background={Colors.approachingSoft} /> : null}</Row>
         <Row><Muted>Monthly budget ($)</Muted><TextInput accessibilityLabel={`${c.name} monthly budget in dollars`} editable={!busy} keyboardType="decimal-pad" style={styles.input}
           value={edits[c.id] ?? c.budget.toFixed(2)} onChangeText={value => setEdits(v => ({ ...v, [c.id]: value }))} /></Row>
       </View>)}

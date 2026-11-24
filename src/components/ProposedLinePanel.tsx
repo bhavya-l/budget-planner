@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -80,9 +81,8 @@ export function ProposedLinePanel({
               key={category.id}
               onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
               style={styles.row}>
-              <Text style={styles.rowText}>
-                {category.emoji} {category.name}
-              </Text>
+              <CategoryIcon category={category} size={28} />
+              <Text style={styles.rowText}>{category.name}</Text>
               <Text style={styles.rowDiff}>{formatMoney(diff, { sign: true })} ahead</Text>
               <Ionicons name="chevron-forward" size={14} color={Colors.textMuted} />
             </Pressable>

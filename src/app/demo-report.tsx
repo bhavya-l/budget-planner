@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format';
 import { loadMonthlyReport, reportInput, summarizeReportSpending, type MonthlyReport, type ReportProposal } from '@/lib/monthlyReport';
 import { useBudget } from '@/lib/store';
 import { CategoryReviewPlan } from '@/components/CategoryReviewPlan';
+import { CategoryIcon } from '@/components/CategoryIcon';
 
 const reportTabs = [
   { id: 'overview', label: 'Overview' },
@@ -32,6 +33,15 @@ export default function DemoReportScreen() {
   const appliedForReview = state.categoryAppliedMonth === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
   const report = cached && (cached.key === input.key || (appliedForReview && cached.report.month === input.body.month)) ? cached.report : undefined;
   const snapshot = report?.snapshot ?? spending;
+  const savingsGoal = state.settings.monthlySavingsPlan?.month === input.body.month
+    ? state.settings.monthlySavingsPlan
+    : state.demoMonthlySavingsPlan?.month === input.body.month ? state.demoMonthlySavingsPlan : undefined;
+  const isDemoSavingsGoal = !!savingsGoal && savingsGoal === state.demoMonthlySavingsPlan;
+  const savedIncomeCents = savingsGoal?.incomeCents;
+  const incomeCents = savedIncomeCents ?? Math.round(state.settings.monthlyIncome * 100);
+  const savingsCents = incomeCents - snapshot.totalSpentCents;
+  const targetCents = savingsGoal ? Math.round(savingsGoal.target * 100) : null;
+  const savingsDifference = targetCents === null ? null : savingsCents - targetCents;
   const changed = new Set(report?.proposals.flatMap(p => p.sourceCategoryIds) ?? []);
   const [year, month] = input.body.month.split('-').map(Number);
   const monthLabel = new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
@@ -60,7 +70,7 @@ export default function DemoReportScreen() {
       <View accessibilityRole="tablist" style={styles.tabBar}>
         {reportTabs.map(item => <Pressable key={item.id} accessibilityRole="tab"
           accessibilityState={{ selected: tab === item.id }}
-          accessibilityLabel={item.id === 'spending' ? 'Category spending' : item.id === 'suggestions' ? 'Category suggestions' : 'Total spending overview'}
+          accessibilityLabel={item.id === 'spending' ? 'Category spending' : item.id === 'suggestions' ? 'Category suggestions' : 'Spending and savings overview'}
           onPress={() => { setTab(item.id); scrollRef.current?.scrollTo({ y: 0, animated: false }); }}
           style={({ pressed }) => [styles.tab, tab === item.id && styles.selectedTab, pressed && styles.pressed]}>
           <Text style={[styles.tabLabel, tab === item.id && styles.selectedTabLabel]}>{item.label}</Text>
@@ -74,9 +84,25 @@ export default function DemoReportScreen() {
         <Button label="Back to Daily Purchases" variant="secondary" onPress={() => router.back()} />
       </Card> : null}
       {input.hasData && tab === 'overview' ? <Card>
+        {savingsGoal && targetCents !== null ? <View style={styles.savingsGoal}>
+          <Text style={styles.name}>Monthly savings goal</Text>
+          <Text style={styles.total}>{formatMoney(targetCents / 100)}</Text>
+          <Body>{savingsGoal.mode === 'percent' ? `${savingsGoal.value}% of monthly income` : 'Monthly savings target'} · {monthLabel}</Body>
+        </View> : null}
         <Muted>Total spending</Muted>
         <Text style={styles.total}>{formatMoney(snapshot.totalSpentCents / 100)}</Text>
         <Muted>{snapshot.includedCount} confirmed purchases</Muted>
+        <Divider />
+        <Muted>Total savings{savedIncomeCents === undefined ? ' (estimated)' : ''}</Muted>
+        <Text style={[styles.total, { color: savingsCents < 0 ? Colors.overBudget : Colors.onPace }]}>{formatMoney(savingsCents / 100)}</Text>
+        {savedIncomeCents === undefined ? <Muted>Using your current monthly income; income for {monthLabel} was not saved.</Muted> : null}
+        {savingsDifference !== null ? <>
+          <Row><Pill label={`${savedIncomeCents === undefined ? 'Estimated: ' : ''}${savingsDifference >= 0 ? 'Monthly savings goal met' : 'Monthly savings goal not met'}`}
+            color={savingsDifference >= 0 ? Colors.onPace : Colors.overBudget}
+            background={savingsDifference >= 0 ? Colors.onPaceSoft : Colors.overBudgetSoft} /></Row>
+          <Body>{savingsDifference === 0 ? 'Exactly on target' : `${formatMoney(Math.abs(savingsDifference) / 100)} ${savingsDifference > 0 ? 'above target' : 'short of target'}`}</Body>
+        </> : <Muted>No savings goal saved for {monthLabel}.</Muted>}
+        {savingsCents < 0 ? <Muted>Negative savings means recorded spending exceeded income.</Muted> : null}
       </Card> : null}
       {input.hasData && tab === 'spending' ? <CategorySpending snapshot={snapshot} changed={changed} /> : null}
       {tab === 'suggestions' && loading ? <Card>
@@ -101,6 +127,7 @@ export default function DemoReportScreen() {
 }
 
 function CategorySpending({ snapshot, changed }: { snapshot: MonthlyReport['snapshot']; changed: Set<string> }) {
+  const { categoryById } = useBudget();
   const categories = [...snapshot.categories].sort((a, b) => b.spentCents - a.spentCents);
   const max = Math.max(1, ...categories.flatMap(c => [c.spentCents, c.budgetCents]));
   return <>
@@ -115,7 +142,7 @@ function CategorySpending({ snapshot, changed }: { snapshot: MonthlyReport['snap
           : `${formatMoney(Math.abs(difference) / 100)} ${over ? 'over budget' : 'under budget'}`;
         return <View key={c.categoryId} style={styles.barRow}>
           <Row style={styles.spreadRow}>
-            <Text style={styles.name}>{c.name}</Text>
+            <Row><CategoryIcon category={categoryById(c.categoryId) ?? { id: c.categoryId }} size={28} /><Text style={styles.name}>{c.name}</Text></Row>
             {changed.has(c.categoryId) ? <Pill label="Change proposed" color={Colors.approaching} background={Colors.approachingSoft} /> : null}
           </Row>
           <Row style={styles.spreadRow}>
@@ -181,6 +208,7 @@ const styles = StyleSheet.create({
   tabLabel: { ...font('500'), fontSize: FontSize.sm, color: Colors.textMuted, textAlign: 'center' },
   selectedTabLabel: { ...font('600'), color: Colors.text },
   pressed: { opacity: 0.7 },
+  savingsGoal: { backgroundColor: Colors.onPaceSoft, borderRadius: Radius.sm, padding: Spacing.md, gap: Spacing.xs, marginBottom: Spacing.sm },
   total: { ...font('700'), fontSize: FontSize.xxl, color: Colors.text },
   name: { ...font('600'), fontSize: FontSize.md, color: Colors.text },
   body: { ...font('400'), fontSize: FontSize.md, color: Colors.text },

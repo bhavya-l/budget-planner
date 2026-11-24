@@ -31,7 +31,7 @@ SplashScreen.preventAutoHideAsync();
  */
 function RootNavigator() {
   const { state } = useBudget();
-  const onboarded = state.settings.onboarded;
+  const onboarded = state.settings.onboarded && state.categories.length > 0;
 
   return (
     <Stack

@@ -1,3 +1,4 @@
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -123,9 +124,8 @@ export default function RecommendationDetailScreen() {
           const cat = categoryById(c.categoryId);
           return (
             <View key={c.categoryId} style={styles.changeRow}>
-              <Text style={styles.changeName}>
-                {cat?.emoji} {cat?.name}
-              </Text>
+              <Row style={{ flex: 1 }}><CategoryIcon category={cat} size={28} />
+                <Text style={styles.changeName}>{cat?.name ?? 'Unavailable category'}</Text></Row>
               <Row>
                 <Muted>{formatMoney(cat?.budget ?? 0)}</Muted>
                 <Muted>→</Muted>

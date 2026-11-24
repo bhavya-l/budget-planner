@@ -19,7 +19,7 @@ function validateSnapshot(value: unknown): CategorySnapshot {
   const result = value.categories;
   const archived: unknown = 'archivedCategories' in value ? value.archivedCategories : [];
   const appliedMonth: unknown = 'appliedMonth' in value ? value.appliedMonth : null;
-  if (!validCategories(result) || !result.length || !validCategories(archived) ||
+  if (!validCategories(result) || !validCategories(archived) ||
       archived.some(category => result.some(active => active.id === category.id)) ||
       !(appliedMonth === null || typeof appliedMonth === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(appliedMonth))) {
     throw new Error('The category service returned invalid categories.');

@@ -29,7 +29,7 @@ class Category(BaseModel):
 class CategorySnapshot(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     revision: int = Field(ge=1)
-    categories: list[Category] = Field(min_length=1, max_length=255)
+    categories: list[Category] = Field(max_length=255)
 
     archivedCategories: list[Category] = Field(default_factory=list)
     appliedMonth: str | None = None
@@ -43,6 +43,18 @@ class CategorySnapshot(BaseModel):
         return self
 
 
+class CategoryUpdate(CategorySnapshot):
+    categories: list[Category] = Field(min_length=1, max_length=255)
+
+    @model_validator(mode="after")
+    def valid_plan(self):
+        if not any(c.id == "other" for c in self.categories):
+            raise ValueError("Other must remain available")
+        if any(Decimal(str(c.budget)) * 100 % 1 for c in self.categories):
+            raise ValueError("Budgets must have at most two decimal places")
+        return self
+
+
 class CategoryStore:
     def __init__(self, path: Path):
         self.path = path
@@ -52,9 +64,7 @@ class CategoryStore:
         db = sqlite3.connect(self.path, timeout=5)
         db.execute("CREATE TABLE IF NOT EXISTS category_list (id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, data TEXT NOT NULL)")
         if db.execute("SELECT 1 FROM category_list WHERE id=1").fetchone() is None:
-            initial = Path(__file__).with_name("default_categories.json").read_text(encoding="utf-8")
-            CategorySnapshot(revision=1, categories=json.loads(initial))
-            db.execute("INSERT OR IGNORE INTO category_list VALUES (1, 1, ?)", (initial,))
+            db.execute("INSERT OR IGNORE INTO category_list VALUES (1, 1, '[]')")
         db.execute("CREATE TABLE IF NOT EXISTS category_reviews (month TEXT PRIMARY KEY, before_data TEXT NOT NULL, after_data TEXT NOT NULL)")
         db.commit()
         return db
@@ -69,16 +79,14 @@ class CategoryStore:
 
     def reset(self) -> CategorySnapshot:
         """Start a new prototype run; invalidate every pre-reset category revision."""
-        initial = Path(__file__).with_name("default_categories.json").read_text(encoding="utf-8")
-        categories = CategorySnapshot(revision=1, categories=json.loads(initial)).categories
         db = self.connect()
         try:
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 revision = db.execute("SELECT revision FROM category_list WHERE id=1").fetchone()[0]
                 db.execute("DELETE FROM category_reviews")
-                db.execute("UPDATE category_list SET revision=?, data=? WHERE id=1", (revision + 1, initial))
-                return CategorySnapshot(revision=revision + 1, categories=categories)
+                db.execute("UPDATE category_list SET revision=?, data='[]' WHERE id=1", (revision + 1,))
+                return CategorySnapshot(revision=revision + 1, categories=[])
         finally:
             db.close()
 
@@ -161,7 +169,7 @@ async def get_categories(request: Request) -> CategorySnapshot:
 
 
 @router.put("/categories", response_model=CategorySnapshot)
-async def save_categories(body: CategorySnapshot, request: Request) -> CategorySnapshot:
+async def save_categories(body: CategoryUpdate, request: Request) -> CategorySnapshot:
     return await run_in_threadpool(request.app.state.categories.save, body)
 
 
@@ -170,7 +178,7 @@ async def reset_categories(request: Request) -> CategorySnapshot:
     return await run_in_threadpool(request.app.state.categories.reset)
 
 
-class ApplyCategoryReview(CategorySnapshot):
+class ApplyCategoryReview(CategoryUpdate):
     effectiveMonth: str = Field(pattern=r"^\d{4}-\d{2}$")
     timezone: str
 

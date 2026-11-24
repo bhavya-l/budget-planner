@@ -1,4 +1,5 @@
 import { isCurrentMonth } from '@/lib/notifications';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -54,7 +55,10 @@ export default function CategoryDetailScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: `${category.emoji} ${category.name}` }} />
+      <Stack.Screen options={{ title: category.name, headerTitle: () => <Row>
+        <CategoryIcon category={category} size={28} />
+        <Text numberOfLines={1} style={{ ...font('600'), fontSize: 17, color: Colors.text }}>{category.name}</Text>
+      </Row> }} />
       <Screen>
         <Card>
           <Row>
