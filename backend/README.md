@@ -13,7 +13,7 @@ backend/
     __init__.py
     main.py             FastAPI app, settings, CORS, router registration
     category.py         GET/PUT /api/categories and persistent shared store
-    default_categories.json  initial category list (seeded once)
+    default_categories.json  legacy example for demo/manual fixtures (not seeded)
     classification.py   POST /api/classify and text-only request/response models
   .env.example          server-side configuration template
   pyproject.toml        Python dependencies

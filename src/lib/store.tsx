@@ -188,7 +188,7 @@ export function reducer(state: AppState, action: Action, now = new Date()): AppS
 interface BudgetContextValue {
   state: AppState;
   dispatch: React.Dispatch<Action>;
-  saveCategoryList: (categories: Category[]) => Promise<void>;
+  saveCategoryList: (categories: Category[], expectedRevision?: number) => Promise<void>;
   refreshCategories: () => Promise<CategorySnapshot>;
   categoriesSaving: boolean;
   resetApp: () => Promise<void>;
@@ -248,9 +248,9 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       setCategoryRequests(count => count - 1);
     }
   }, [endpoint]);
-  const saveCategoryList = useCallback(async (categories: Category[]) => {
+  const saveCategoryList = useCallback(async (categories: Category[], expectedRevision?: number) => {
     if (saving.current) throw new Error('A category save is already in progress.');
-    const revision = state.categoryRevision;
+    const revision = expectedRevision ?? state.categoryRevision;
     if (!revision) throw new Error('Load the shared categories before saving.');
     refreshVersion.current += 1;
     saving.current = true;
@@ -350,7 +350,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
 
   if (resetting) return <Text accessibilityRole="progressbar">Resetting app…</Text>;
   if (!ready) return <Text accessibilityRole="progressbar">Loading your budget...</Text>;
-  if (!state.categories.length) return <View style={{ padding: 24 }}>
+  if (!state.categoryRevision) return <View style={{ padding: 24 }}>
     <Text>{categoryError || 'Loading shared categories…'}</Text>
     {resetError ? <Text accessibilityRole="alert">Reset incomplete. {resetError}</Text> : null}
     <Button title={categoriesRefreshing ? "Refreshing…" : "Retry"} disabled={categoriesRefreshing} onPress={() => void refreshCategories().catch(() => {})} />
