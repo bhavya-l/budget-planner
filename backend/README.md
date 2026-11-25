@@ -39,6 +39,219 @@ Configuration loads from `backend/.env`; environment variables override it.
 
 ## Current scope
 
+`POST /api/what-if/plans` accepts the same version-1 snapshot as analysis, plus an
+optional `scenarioPreferences` array. Existing requests without it remain valid.
+Each entry is exactly one of:
+
+```json
+[
+  { "categoryId": "dining", "action": "increase", "requestedIncreaseCents": 10000 },
+  { "categoryId": "shopping", "action": "reduce" },
+  { "categoryId": "groceries", "action": "protect" }
+]
+```
+
+Increase amounts must be positive safe-integer USD cents. Repeated/conflicting
+instructions and archived/unknown references return 422. Fixed categories can be
+protected but cannot be increased or reduced. Explicit scenario instructions
+override setup preferences for the same category. Positive interpreted setup
+contributions otherwise mark preferred donors; explicit zero is neutral, not
+protection. Legacy/unsupported setup values establish no priorities. Increasing
+a category excludes it from funding cuts. Preferences are never ranked by amount.
+The TypeScript builder accepts these optional instructions in its context argument;
+it validates/copies them without saving them. What-if now provides temporary
+increase/reduce/protect controls and explicitly fetches plans on Generate plans.
+
+### Grounded What-if explanations
+
+`POST /api/what-if/plans` runs Python analysis/generation, then the existing
+backend `OllamaClient.generate_structured` transport. `WHAT_IF_LLM_ENABLED`
+defaults to true. `WHAT_IF_LLM_MODEL` optionally overrides `OLLAMA_MODEL`;
+`WHAT_IF_LLM_TIMEOUT_SECONDS` defaults to 90 seconds (maximum 180). The frontend
+allows 190 seconds. No credentials or model calls are placed in the frontend.
+
+The version-1 response adds `narrative`: `source: "llm" | "fallback"`,
+`fallbackReason`, `model`, per-plan summaries/explanations/practical suggestions/
+tradeoffs with verified category/evidence IDs, and a supported `preferenceMatch`.
+The LLM chooses snapshot-specific approved catalog IDs, rather than unrestricted
+prose or amounts. It receives the validated goals, preferences, proposed changes,
+fulfillment metrics, and historical evidence. The server checks complete plan
+coverage, reference sets, mandatory history limitations, approved statements, and
+supported preference matches. All required tradeoffs are retained. Python owns
+financial values, which the frontend independently verifies and renders.
+
+Preference matches minimize target gap, then unfulfilled increases, then cuts
+outside preferred categories, then total cuts; the model can select among tied
+supported candidates. This is a match to stated objectives among these options,
+not a universally best or proven affordable plan. Suggestions are intentionally
+bounded to reviewing optional purchases and tracking the proposed allocations.
+
+Timeouts, unavailable models, malformed/unsupported output, disabled generation,
+oversized model context, and no-plan outcomes return deterministic fallback
+explanations with a safe reason, never provider error bodies. The UI distinguishes
+AI from standard explanations; diagnostics remain in the response. Explanations
+describe original proposals only after customization. Only explicit generation
+calls the model; the pure generator, analysis endpoint, drafts, rebalancing,
+adoption/recovery, and reload do not. No narrative persistence is introduced.
+
+See [repeatable isolated demos](../demo/what-if/README.md), including genuine
+Ollama and deliberate fallback instructions.
+
+The pure `generate_what_if_plans(analysis, policy)` service and endpoint produce up
+to three distinct full-month allocation scenarios. Priorities first uses preferred
+donors before neutral ones. Balanced adjustments shares cuts in equal dollars
+among eligible donors, subject to caps. Smaller first step scales the combined
+savings-gap/increase objective to 50%, limits cuts to one donor, and uses smaller
+bounds. It still reports the original target and full requested increases.
+Duplicate and unchanged allocations are omitted. If surplus alone funds all
+requests, the smaller option does not manufacture a partially funded alternative.
+
+Product defaults are explicit scenario assumptions, not affordability judgments:
+
+- Reductions are capped at 10% of each saved flexible budget with sufficient
+  recorded history, or 5% with limited history; the smaller step uses at most 5%.
+- Sufficient history means at least two preceding months with positive purchases
+  and at least three positive purchases across them. Current partial-month records
+  do not establish this reference. Missing/refund-only months are not zero-filled.
+- The historical reference is the median of positive monthly purchase totals
+  from observed preceding months, rounded half up to cents. A proposed allocation
+  cannot be reduced below 90% of that reference when history is sufficient. Refunds
+  remain in the analysis's net totals but never create extra reduction capacity.
+- These are bounds on optional scenarios, not proof a reduction is achievable.
+  Lower-history plans are explicitly allocation/preference based.
+- Surplus above the unchanged savings target funds requested increases before
+  cuts. Savings gaps take precedence over increases. When bounds are insufficient,
+  a plan can leave a savings gap or partially fund requests, reported separately.
+- Multiple requests share funding in equal dollars, capped at each request.
+  Unsatisfied requests share the remainder. Stable sorted category IDs break
+  indivisible-cent ties only; request order and amounts establish no priority.
+- Smaller-step donors are selected by preferred status, then available bounded
+  capacity, then stable ID. Categories are never cut to zero to force feasibility.
+- A missing income/target produces an explicit no-plan outcome; zero is valid.
+  A met target with no requested increases produces `no-adjustment-needed` rather
+  than unnecessary cuts. A met target with requests can produce reallocations.
+
+Configure bounds and strategy settings with `WHAT_IF_POLICY` JSON in the backend
+environment, or pass a `PlanPolicy` to the pure service. For example:
+
+```dotenv
+WHAT_IF_POLICY={"maxReductionBps":1000,"limitedHistoryReductionBps":500,"smallStepReductionBps":500,"historicalFloorBps":9000,"smallStepObjectiveBps":5000,"minimumHistoricalMonths":2,"minimumPositivePurchases":3,"smallStepMaxDonors":1}
+```
+
+Basis points use 10000 = 100%. Small-step/limited-history caps must not exceed the
+overall cap, which must be below 100%. Set `allowNeutralFunding` to false to allow
+funding cuts only in explicitly preferred categories. Required funding invariants
+remain explicit fixed choices
+in `PlanPolicy` (surplus before cuts, savings target first, equal capped dollars),
+not client-controlled behavior. The response echoes the effective policy.
+
+The response includes `analysis`, `policy`, `currentMetrics`, `availableSurplusCents`,
+`evidence`, `plans`, an `outcome`/explanation, and limitations. Each plan includes
+all allocations, verified metrics/differences, evidence-linked changes, per-category
+and total increase fulfillment, reductions/surplus funding, and deterministic
+explanations/tradeoffs/assumptions. Safe integer bounds also apply to aggregate
+budgets, objectives, savings gaps, and differences. Invalid/overflowing arithmetic
+returns 422. All results are planned allocations, not forecasts, recovered spending,
+or actual/guaranteed savings. The service performs no database/provider calls or
+writes. The frontend comparison fetches this endpoint, validates the response and
+rechecks its numbers with shared calculations. It derives the endpoint from
+`EXPO_PUBLIC_CATEGORIES_URL` and allows localhost/private HTTP only in development,
+matching the existing transport. No new frontend environment variable is needed.
+Preference changes cancel pending requests and clear stale results; changed saved
+inputs retain drafts/reviews as outdated references and block adoption until a fresh
+comparison. Errors never fall back to demo alternatives. LLM wording remains separate.
+Customization edits independent in-memory drafts; editing itself never saves.
+Editing does not call this backend or change its inputs. The frontend recalculates
+savings, deficits, target gaps, and increase fulfillment from the draft itself.
+Unfinished/invalid amounts pause the displayed totals rather than becoming zero.
+
+The local **Rebalance remaining categories** action closes only the draft savings
+gap. It keeps manual edits, temporary locks, fixed/protected allocations, and
+increase-request categories unchanged. Users may explicitly release a manual edit
+for rebalancing. Eligible cuts use the returned policy's percentage bounds and
+historical gross-purchase floors, anchored to saved budgets, so repeated actions
+cannot compound percentage reductions. Priorities-first uses preferred donors
+before neutral donors; balanced uses capped equal-dollar shares; the smaller step
+uses its lower cap and at most its configured donor count per action. No funded
+category is automatically forced to zero. Insufficient capacity leaves an explicit
+gap. Rebalancing does not automatically fulfill missing category increases.
+Manual amounts can depart from generated bounds; original proposal evidence and
+tradeoffs are labeled as reference, not validation of the edited draft. Per-plan
+drafts/locks survive switching alternatives; preference changes or screen closure
+clear them. Saved-input changes retain outdated drafts read-only for recovery.
+Income, target, original setup, and saved budgets stay unchanged during editing.
+Reset draft restores the proposal and clears manual edits/locks.
+
+### Following a What-if plan
+
+Moving to **Review and follow** captures an immutable review of the exact allocations, current
+category revision, backend address, and relevant financial-input identity. The
+compact review identifies the shared-backend effect and requires explicit
+acknowledgment of a savings shortfall or deficit. Only **Follow this plan** on
+that final review submits the full list to the existing atomic, revision-checked
+`PUT /api/categories`. Category IDs/metadata and fixed/scenario-protected amounts
+are revalidated. Income, target, original setup, transactions, personal goals, and
+setup preferences are never changed or automatically allocated. Draft locks and
+scenario overrides remain temporary. Amounts that cannot round-trip exactly
+through the existing dollar-valued category API are rejected before submission.
+
+The provider serializes category operations and checks the reviewed identity and
+revision without silently substituting a newer revision. Edits invalidate a review;
+pending saves disable conflicting controls. HTTP validation/conflict rejections do
+not update the local category cache. A lost/invalid response or potentially
+committed server failure triggers one GET recovery check, never another PUT. If
+the backend's newer revision matches the reviewed categories exactly, the app
+reconciles the authoritative snapshot. Otherwise it preserves the draft/review and
+requires checking/fresh review. **Check saved plan (no new save)** performs GET-only
+recovery. If the old backend baseline is confirmed unchanged, **Review changes
+again** resets acknowledgment; different/unavailable state requires recovery or an
+explicit refresh/new comparison. The category revision protects subsequent retries
+from applying the old write twice.
+
+After confirmation, the store synchronizes the backend snapshot and queues the
+merged local state to the existing AsyncStorage key. A local write failure is a
+confirmed backend save with a cache warning, not a failed adoption. **Retry local
+cache saving** writes only local storage. A delayed result never replaces an already
+newer category revision. Other local inputs changed during recovery are preserved
+and flagged. Successful adoption clears obsolete generated plans/drafts. Reviews
+and recovery receipts remain in memory only; no plan-history storage is introduced.
+On reload, the backend remains authoritative for categories/budgets. Backend
+category updates and local financial settings are separate stores, not a distributed
+transaction. Reset retains its existing full-run behavior and clears the setup snapshot.
+
+`POST /api/what-if/analysis` accepts the version-1 JSON snapshot produced by
+`src/lib/whatIfRecommendationInput.ts`. It validates safe-integer USD cents,
+timestamps, IANA timezone, IDs, preference semantics, and original-setup metadata.
+It is read-only: it does not access the category database, store transactions,
+call a model, generate plans, or change budgets/goals. Supplied category revisions
+describe the snapshot; they are not checked against the live database.
+
+The version-1 response contains `planningInputs`, four local-calendar `windows`
+(three preceding calendar months and the current partial month), per-category
+`categories`, `overall` recorded totals, normalized `transactions`, `exclusions`,
+`outsideAnalysisWindowIds`, and `limitations`. The current window includes the
+capture instant; preceding windows end exclusively at the next month's start.
+No history is discarded or reassigned. Eligibility and active/archived/unknown
+category status are recomputed independently of client flags.
+
+Only confirmed, known-category entries at/before capture and inside these windows
+contribute to results. Archived-category entries remain in historical and overall
+totals. Refunds reduce net spending; `refundTotalCents` is their positive magnitude.
+`purchaseCount` counts positive purchases only. `averagePositivePurchaseCents`
+excludes refunds/zero entries and rounds half up to a whole cent. A category/month
+with no eligible records has null monetary totals, not an assertion of zero
+spending. Observed zero-dollar entries can establish a recorded net total of zero.
+History completeness is always unknown. Differences are reported only between
+adjacent preceding months with eligible records in both, never against a partial
+month; these describe recorded totals rather than verified changes in habits.
+
+`planningInputs` preserves missing versus zero income/targets, the original setup,
+and current allocations (already reduced during setup). Dollar contributions are
+soft priorities, not ranked preferences or mandatory cuts. Legacy percentage and
+unsupported preferences remain uninterpreted. Invalid input or unsafe spending
+aggregates return 422. The endpoint is available in `/docs`; the plan-generation
+endpoint above consumes this analysis internally for the connected frontend comparison.
+
 `GET /api/categories` returns `{ revision, categories }` from the persistent shared
 SQLite store. `PUT /api/categories` saves additions/edits with revision conflict
 checks. The frontend and Jev use this same list. See [category API and migration](CATEGORIES.md).

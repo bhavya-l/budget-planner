@@ -20,10 +20,12 @@ export function Screen({
   children,
   style,
   scroll = true,
+  scrollRef,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   scroll?: boolean;
+  scrollRef?: React.Ref<ScrollView>;
 }) {
   const insets = useSafeAreaInsets();
   const content = (
@@ -31,7 +33,7 @@ export function Screen({
   );
   if (!scroll) return <View style={styles.screen}>{content}</View>;
   return (
-    <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scrollRef} style={styles.screen} keyboardShouldPersistTaps="handled">
       {content}
     </ScrollView>
   );

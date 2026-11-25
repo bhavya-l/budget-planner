@@ -1,3 +1,8 @@
+/** HTTP rejection is distinguishable from a lost/invalid response after a possible commit. */
+export class ApiHttpError extends Error {
+  constructor(message: string, readonly status: number) { super(message); this.name = 'ApiHttpError'; }
+}
+
 /** Shared JSON transport for independent backend requests. */
 export async function requestJson(
   endpoint: string | undefined,
@@ -53,13 +58,13 @@ export async function requestJson(
     if (!response.ok) {
       if (options.readErrorDetail) {
         const errorBody = await response.json().catch(() => null);
-        if (typeof errorBody?.detail === 'string') throw new Error(errorBody.detail);
+        if (typeof errorBody?.detail === 'string') throw new ApiHttpError(errorBody.detail, response.status);
       }
-      if (response.status === 409) throw new Error('Categories changed elsewhere. Refresh categories and review your changes before saving again.');
-      if (options.method === 'PUT' && response.status === 422) throw new Error('The changes are invalid. Use unique category names and keep existing categories.');
-      if (response.status === 429) throw new Error('The service is busy. Please try again later.');
-      if (response.status === 422 && options.validationErrorMessage) throw new Error(options.validationErrorMessage);
-      throw new Error('The request failed. Please try again.');
+      if (response.status === 409) throw new ApiHttpError('Categories changed elsewhere. Refresh categories and review your changes before saving again.', response.status);
+      if (options.method === 'PUT' && response.status === 422) throw new ApiHttpError('The changes are invalid. Use unique category names and keep existing categories.', response.status);
+      if (response.status === 429) throw new ApiHttpError('The service is busy. Please try again later.', response.status);
+      if (response.status === 422 && options.validationErrorMessage) throw new ApiHttpError(options.validationErrorMessage, response.status);
+      throw new ApiHttpError('The request failed. Please try again.', response.status);
     }
     let result: unknown;
     try {

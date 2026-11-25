@@ -223,11 +223,33 @@ or explicitly allow the alternative browser origin in `CORS_ORIGINS`.
    alerts**, or **Monthly budget alerts** affects notifications, not the advice
    itself. The adjustable **Alert threshold** controls monthly category-limit
    alerts; backend recommendation thresholds currently remain fixed at 80%.
-8. Try **What-if** and move a slider. Nothing is saved until **Apply plan**.
-   Generated advice has no proposed budget changes, so its detail screen hides
-   direct Apply and opens the general What-if planner. Invalid negative goal
-   contributions are blocked before saving. A failed category save does not
-   update the goal contribution or mark the recommendation accepted.
+8. Open **What-if**, optionally set temporary **Increase**, **Reduce**, or
+   **Protect** category preferences, then select **Generate plans**. Fixed
+   categories are read-only. A five-step wizard guides Preferences → Choose →
+   Compare → Customize → Review and follow. Open one category accordion at a
+   time; **Reset to default** removes its temporary override. Preferences and
+   customization can be skipped. Bottom navigation stays visible, and Back
+   preserves inputs and per-plan drafts without generating again. Compare the
+   returned alternatives and expand their allocations, evidence, and tradeoffs.
+   **Customize this plan** creates an
+   independent editable draft. Adjust one flexible category at a time using its
+   slider or dollar field; fixed/protected allocations stay read-only. Draft
+   locks and manual edits are preserved during explicit **Rebalance remaining
+   categories**, under **Rebalance or reset draft**. Totals pause on invalid inputs.
+   Reset returns to the proposal. **Review draft** or **Skip customization · Review
+   proposal** opens the final review; **Follow this plan** saves all category
+   budgets together from that review.
+   Shortfalls/deficits require acknowledgment. Budgets are shared with other
+   clients using the backend. Original setup, income, savings target, setup
+   preferences, entries, and personal goals are preserved. Failed/uncertain saves
+   keep the review/draft; **Check saved plan** reads the backend without resaving.
+   A confirmed server save with a local-cache failure offers a local-only retry.
+   Changed saved inputs retain an outdated, non-applicable preview until you
+   explicitly refresh/start over. Generation and editing use the
+   backend host from `EXPO_PUBLIC_CATEGORIES_URL`. Explicit generation calls
+   backend Ollama for grounded explanation selection; Python owns all amounts.
+   Draft edits, rebalancing, adoption, and reload do not call the What-if model.
+   See the [isolated demo guide](demo/what-if/README.md) for repeatable scenarios.
 9. Reload the same browser session to check saved entries, preferences, and
    read/dismissed states. Previously dismissed recommendation IDs stay dismissed.
 
@@ -407,7 +429,7 @@ Single page (index)                 header: bell (alerts) · settings
   |
   +-- Section 3: Overall budget -----> /graph      (same graph + split by category)
         day / week / month toggle                   -> category detail
-        solid = spent, dotted = projected,          -> /what-if (sliders, ripple to goal)
+        solid = spent, dotted = projected,          -> /what-if (generate / compare / preview)
         dashed = PROPOSED line                            -> /goals
         tap the proposed line -> panel with the gap, categories ahead of pace,
                                  suggestions that close it, "Rebalance in What-if"
@@ -421,7 +443,7 @@ Single page (index)                 header: bell (alerts) · settings
 | Automate based on confidence (Fig. 2) | Threshold UI in `settings.tsx` and review UI in `review-expense.tsx`; automatic transaction saving is not implemented |
 | Minimal but useful data (Fig. 3) | `index.tsx` is the single simplified page; `entries.tsx`, `suggestions.tsx`, `graph.tsx`, `category/[id].tsx` and `recommendation/[id].tsx` are the detailed views, only on tap |
 | Meaningful notifications (Fig. 4) | `alerts.tsx` (from the bell) — limit / habit / suggestion alerts plus per-type preferences |
-| What-if scenarios with ripple effects | `what-if.tsx` — sliders for flexible categories only; fixed/recurring are locked; live "freed up" and goal-pace panel |
+| What-if scenarios with ripple effects | `what-if.tsx` — temporary preferences, backend-generated alternatives, editable drafts, and explicit reviewed adoption with revision checks; fixed allocations stay unchanged |
 | Interactive forecast / proposed line | `components/BudgetGraph.tsx` + `ProposedLinePanel.tsx` — tapping the dashed plan line explains the gap and lists ways to close it |
 | Explainable, non-judgmental recommendations | `recommendation/[id].tsx` — why, evidence, exact changes, Accept / Try / Not now |
 | Goal-centred | `goals.tsx`; goal pace is the main ripple output in What-if |

@@ -1,0 +1,20 @@
+{
+  "fictional": true,
+  "incomeCents": 300000,
+  "baselineSavingsTargetCents": 30000,
+  "categories": [
+    {"categoryId":"rent","name":"Housing","emoji":"","elasticity":"fixed","recurring":true,"budgetCents":150000},
+    {"categoryId":"groceries","name":"Groceries","emoji":"","elasticity":"elastic","recurring":false,"budgetCents":40000},
+    {"categoryId":"dining","name":"Eating Out","emoji":"","elasticity":"elastic","recurring":false,"budgetCents":30000},
+    {"categoryId":"shopping","name":"Shopping","emoji":"","elasticity":"elastic","recurring":false,"budgetCents":20000},
+    {"categoryId":"fun","name":"Entertainment","emoji":"","elasticity":"elastic","recurring":false,"budgetCents":15000},
+    {"categoryId":"other","name":"Other","emoji":"","elasticity":"elastic","recurring":false,"budgetCents":15000}
+  ],
+  "setupContributionsCents":{"shopping":10000,"fun":5000},
+  "recordedMonthlyPurchaseTotalsCents":{"groceries":35000,"dining":28000,"shopping":18000,"fun":12000,"other":10000},
+  "scenarios":{
+    "increase":{"targetCents":30000,"preferences":[{"categoryId":"dining","action":"increase","requestedIncreaseCents":5000}],"description":"Give Eating Out $50 more while preserving $300 planned savings."},
+    "protected":{"targetCents":30000,"preferences":[{"categoryId":"dining","action":"increase","requestedIncreaseCents":5000},{"categoryId":"groceries","action":"protect"}],"description":"Fund Eating Out while keeping Groceries at $400."},
+    "unreachable":{"targetCents":150000,"preferences":[],"description":"A $1500 savings target cannot be reached within conservative category bounds."}
+  }
+}

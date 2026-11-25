@@ -36,14 +36,15 @@ export default function OnboardingScreen() {
     if (busy || incomeCents === null || categoryError || !validGoal || stale) return;
     setBusy(true); setError('');
     try {
-      await saveCategoryList(finishCategories(plan.categories), revision);
+      const savedCategories = await saveCategoryList(finishCategories(plan.categories), revision);
       for (const g of goals.custom) {
         if (!state.goals.some(existing => existing.id === g.id)) dispatch({ type: 'ADD_GOAL', goal: {
           id: g.id, name: g.name.trim(), target: moneyCents(g.amount)! / 100, saved: 0, monthlyContribution: 0,
         } });
       }
       const now = new Date();
-      dispatch({ type: 'UPDATE_SETTINGS', patch: {
+      dispatch({ type: 'CONFIRM_SETUP', snapshot: savedCategories, capturedAt: now.toISOString(), settings: {
+        ...state.settings,
         monthlyIncome: incomeCents / 100, onboarded: true,
         monthlySavingsPlan: {
           month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,

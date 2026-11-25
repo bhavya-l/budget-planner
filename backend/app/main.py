@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app import category, classification, recommendations
+from app import category, classification, recommendations, what_if_analysis, what_if_plans
 from app.llm import OllamaClient
 from app.category_review.report import router as report_router
 
@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     recommendation_model: str | None = None
     ollama_base_url: str = "http://localhost:11434"
     recommendation_timeout_seconds: float | None = Field(default=None, gt=0, le=600)
+    what_if_policy: what_if_plans.PlanPolicy = Field(default_factory=what_if_plans.PlanPolicy)
+    what_if_llm_enabled: bool = True
+    what_if_llm_model: str | None = None  # Inherits OLLAMA_MODEL.
+    what_if_llm_timeout_seconds: float = Field(default=90, gt=0, le=180)
 
     @model_validator(mode="after")
     def recommendation_defaults(self):
@@ -56,6 +60,9 @@ app.state.llm = OllamaClient(base_url=settings.ollama_base_url, model=settings.o
 app.state.recommendation_llm = OllamaClient(base_url=settings.ollama_base_url, model=settings.recommendation_model,
     timeout_seconds=settings.recommendation_timeout_seconds, context_tokens=settings.ollama_context_tokens,
     output_tokens=settings.ollama_output_tokens)
+app.state.what_if_llm = OllamaClient(base_url=settings.ollama_base_url,
+    model=settings.what_if_llm_model or settings.ollama_model, timeout_seconds=settings.what_if_llm_timeout_seconds,
+    context_tokens=settings.ollama_context_tokens, output_tokens=1536)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -70,3 +77,5 @@ app.include_router(classification.router, prefix="/api")
 app.include_router(recommendations.router, prefix="/api")
 
 app.include_router(report_router, prefix="/api")
+app.include_router(what_if_analysis.router, prefix="/api")
+app.include_router(what_if_plans.router, prefix="/api")

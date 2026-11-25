@@ -10,6 +10,8 @@ import { monthlySpending, reconcileNotifications, visibleNotifications } from '.
 import React, { createContext, useContext, useMemo, useReducer, useEffect, useState, useRef, useCallback } from 'react';
 
 import { defaultSettings } from './defaults';
+import { adoptionSourceIdentity, assertReviewCurrent, executeAdoption, type AdoptionReview, type AdoptionResult } from './whatIfAdoption';
+import { captureOriginalSetup, currentPlan, initialPlanFoundation, type CurrentPlan, type PlanFoundation } from './plans';
 import type {
   AppNotification,
   Category,
@@ -22,6 +24,7 @@ import type {
 /** Shared reducer state; local persistence is scoped to this account-free prototype. */
 
 export interface AppState {
+  planFoundation: PlanFoundation;
   latestMonthlyReport?: CachedMonthlyReport;
   categories: Category[];
   archivedCategories?: Category[];
@@ -39,6 +42,7 @@ export interface AppState {
 }
 
 export type Action =
+  | { type: 'CONFIRM_SETUP'; settings: Settings; snapshot: CategorySnapshot; capturedAt: string }
   | { type: 'HYDRATE'; state: AppState }
   | { type: 'RECONCILE' }
   | { type: 'SAVE_MONTHLY_REPORT'; cached: CachedMonthlyReport }
@@ -59,6 +63,7 @@ export type Action =
   | { type: 'RESET'; snapshot: CategorySnapshot };
 
 export const initialState: AppState = {
+  planFoundation: initialPlanFoundation(),
   categories: [],
   archivedCategories: [],
   categoryAppliedMonth: null,
@@ -76,6 +81,14 @@ function categoryState(snapshot: CategorySnapshot) {
 
 function reduceAction(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case 'CONFIRM_SETUP': {
+      // An ordinary settings update cannot capture or replace historical setup.
+      if (state.settings.onboarded || !action.settings.onboarded ||
+          action.snapshot.revision !== state.categoryRevision ||
+          JSON.stringify(action.snapshot.categories) !== JSON.stringify(state.categories)) return state;
+      return { ...state, settings: action.settings,
+        planFoundation: captureOriginalSetup(state.planFoundation, action.settings, action.snapshot, action.capturedAt) };
+    }
     case 'HYDRATE': return action.state;
     case 'RECONCILE': return state;
     case 'SAVE_MONTHLY_REPORT': return { ...state, latestMonthlyReport: action.cached };
@@ -190,9 +203,13 @@ export function reducer(state: AppState, action: Action, now = new Date()): AppS
 interface BudgetContextValue {
   state: AppState;
   dispatch: React.Dispatch<Action>;
-  saveCategoryList: (categories: Category[], expectedRevision?: number) => Promise<void>;
+  saveCategoryList: (categories: Category[], expectedRevision?: number) => Promise<CategorySnapshot>;
+  /** Read-only view derived from shared backend category cache and local settings. */
+  currentPlan: CurrentPlan;
   refreshCategories: () => Promise<CategorySnapshot>;
   categoriesSaving: boolean;
+  followReviewedPlan: (review: AdoptionReview, acknowledged: boolean, checkOnly?: boolean) => Promise<AdoptionResult>;
+  retryBudgetPersistence: () => Promise<void>;
   resetApp: () => Promise<void>;
   /** Derived helpers used across screens. */
   spentByCategory: Record<string, number>;
@@ -207,6 +224,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
   const [state, rawDispatch] = useReducer((current: AppState, action: Action) => reducer(current, action), initialState);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState('');
+  const storageLoaded = useRef(false);
   const resettingRef = useRef(false);
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState('');
@@ -262,6 +280,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       stateRef.current = { ...stateRef.current, ...categoryState(snapshot) };
       dispatch({ type: 'SYNC_CATEGORIES', snapshot });
       setCategoryError('');
+      return snapshot;
     } catch (cause) {
       setCategoryError(cause instanceof Error ? cause.message : 'Could not save categories.');
       throw cause;
@@ -270,6 +289,51 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
       setCategoriesSaving(false);
     }
   }, [endpoint, state.categoryRevision]);
+  const followReviewedPlan = useCallback(async (review: AdoptionReview, acknowledged: boolean, checkOnly = false): Promise<AdoptionResult> => {
+    if (saving.current || resettingRef.current) throw new Error('Another category operation is in progress. Wait before continuing.');
+    if (!storageLoaded.current) throw new Error('Saved local data has not loaded. Reload before saving a plan.');
+    if (review.endpoint !== endpoint) throw new Error('The backend address changed. Create a new review.');
+    if (!checkOnly) {
+      assertReviewCurrent(review, stateRef.current, endpoint);
+      if (review.requiresAcknowledgment && !acknowledged) throw new Error('Acknowledge the savings shortfall or deficit before saving.');
+    }
+    saving.current = true;
+    refreshVersion.current += 1;
+    setCategoriesSaving(true);
+    try {
+      const result = await executeAdoption(review, {
+        save: snapshot => saveCategories(endpoint, snapshot), read: () => getCategories(endpoint),
+      }, checkOnly);
+      if (result.status !== 'confirmed') return result; // Failure/recovery reads never replace local allocations.
+      const inputsChangedDuringSave = adoptionSourceIdentity(stateRef.current) !== review.sourceIdentity;
+      const newerCachePreserved = (stateRef.current.categoryRevision ?? 0) > result.snapshot.revision;
+      let next = stateRef.current;
+      if (!newerCachePreserved) {
+        next = reducer(next, { type: 'SYNC_CATEGORIES', snapshot: result.snapshot });
+        stateRef.current = next;
+        rawDispatch({ type: 'SYNC_CATEGORIES', snapshot: result.snapshot });
+      }
+      setCategoryError('');
+      let localPersistence: 'saved' | 'failed' = 'saved';
+      try {
+        // Queue after old writes. Persist the merged state, preserving unrelated local data.
+        await saveBudget(next);
+        setStorageError('');
+      } catch {
+        localPersistence = 'failed';
+        setStorageError('The backend plan is confirmed, but the local cache could not be saved. Retry local cache saving; do not submit the plan again.');
+      }
+      return { ...result, localPersistence, newerCachePreserved, inputsChangedDuringSave };
+    } finally {
+      saving.current = false;
+      setCategoriesSaving(false);
+    }
+  }, [endpoint]);
+  const retryBudgetPersistence = useCallback(async () => {
+    if (!storageLoaded.current || saving.current || resettingRef.current) throw new Error('Wait until local data is loaded and category operations finish.');
+    await saveBudget(stateRef.current);
+    setStorageError('');
+  }, []);
   const resetApp = useCallback(async () => {
     if (resettingRef.current) return;
     if (saving.current) {
@@ -311,6 +375,7 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     let active = true;
     loadBudget().then(saved => {
       if (!active) return;
+      storageLoaded.current = true;
       if (saved) { stateRef.current = saved; dispatch({ type: 'HYDRATE', state: saved }); }
       else dispatch({ type: 'RECONCILE' });
     }).catch(() => { if (active) setStorageError('Saved data could not be loaded. Reload to retry.'); })
@@ -341,14 +406,15 @@ export function BudgetProvider({ children }: { children: React.ReactNode }) {
     const totalBudget = state.categories.reduce((a, c) => a + c.budget, 0);
     return {
       state: { ...state, notifications: visibleNotifications(state.notifications) },
+      currentPlan: currentPlan(state),
       dispatch,
-      saveCategoryList, refreshCategories, categoriesSaving, resetApp,
+      saveCategoryList, refreshCategories, categoriesSaving, resetApp, followReviewedPlan, retryBudgetPersistence,
       spentByCategory,
       totalSpent,
       totalBudget,
       categoryById: (id) => state.categories.find((c) => c.id === id) ?? state.archivedCategories?.find(c => c.id === id),
     };
-  }, [state, saveCategoryList, refreshCategories, categoriesSaving, resetApp]);
+  }, [state, saveCategoryList, refreshCategories, categoriesSaving, resetApp, followReviewedPlan, retryBudgetPersistence]);
 
   if (resetting) return <Text accessibilityRole="progressbar">Resetting app…</Text>;
   if (!ready) return <Text accessibilityRole="progressbar">Loading your budget...</Text>;
