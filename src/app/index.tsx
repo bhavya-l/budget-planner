@@ -109,7 +109,7 @@ export default function HomeScreen() {
         <Section
           title="Overall budget"
           onPress={() => router.push('/graph')}
-          hint="Tap the dashed line for suggestions"
+          hint="Tap the budget line for suggestions"
           cardTappable={false}>
           <OverallGraph period={period} onPeriodChange={setPeriod} height={170} />
           <Divider />

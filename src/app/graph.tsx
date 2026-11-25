@@ -1,38 +1,44 @@
-import { CategoryIcon } from '@/components/CategoryIcon';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CategoryBudgetGraph } from '@/components/CategoryBudgetGraph';
 import { OverallGraph, useBudgetSeries } from '@/components/OverallGraph';
-import { Button, Card, Divider, Muted, Pill, ProgressBar, Row, Screen, SectionHeader, statusColor } from '@/components/ui';
-import { Colors, FontSize, Spacing, font } from '@/constants/theme';
+import { Button, Card, Muted, Row, Screen } from '@/components/ui';
+import { Colors, FontSize, Radius, Spacing, Tracking, font } from '@/constants/theme';
 import { formatMoney } from '@/lib/format';
 import type { Period } from '@/lib/graph';
-import { useBudget } from '@/lib/store';
+
+type GraphView = 'overall' | 'category';
 
 /**
- * Graph detail — the overall graph plus the same period split by category.
- *
- * Each category row compares what was spent in the window against that
- * category's share of the plan for the window, with the pace marker showing
- * how far through the window we are. Tap a row for the category's detail.
+ * Graph detail — toggle between the overall spending line and the
+ * per-category bar chart for the selected day / week / month.
  */
 export default function GraphScreen() {
   const router = useRouter();
-  const { state } = useBudget();
+  const [view, setView] = useState<GraphView>('overall');
   const [period, setPeriod] = useState<Period>('month');
-  const { window, series, spentByCategory } = useBudgetSeries(period);
-
-  const rows = state.categories
-    .map((c) => {
-      const planned = c.budget * window.budgetFraction;
-      const spent = spentByCategory[c.id] ?? 0;
-      return { category: c, planned, spent, ratio: planned > 0 ? spent / planned : 0 };
-    })
-    .sort((a, b) => b.spent - a.spent);
+  const { window, series } = useBudgetSeries(period);
 
   return (
     <Screen>
+      <View style={styles.viewToggle}>
+        {(
+          [
+            { id: 'overall', label: 'Overall budget' },
+            { id: 'category', label: 'Budget per category' },
+          ] as const
+        ).map((option) => (
+          <Pressable
+            key={option.id}
+            onPress={() => setView(option.id)}
+            style={[styles.viewItem, view === option.id && styles.viewItemActive]}>
+            <Text style={[styles.viewLabel, view === option.id && styles.viewLabelActive]}>{option.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
       <Card>
         <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Text style={styles.windowLabel}>{window.label}</Text>
@@ -40,37 +46,19 @@ export default function GraphScreen() {
             {formatMoney(series.spent)} of {formatMoney(Math.round(series.budget))}
           </Muted>
         </Row>
-        <OverallGraph period={period} onPeriodChange={setPeriod} height={220} />
+
+        {view === 'overall' ? (
+          <OverallGraph period={period} onPeriodChange={setPeriod} height={220} />
+        ) : (
+          <CategoryBudgetGraph period={period} onPeriodChange={setPeriod} height={280} />
+        )}
       </Card>
 
-      <SectionHeader title={`By category · ${window.labelInSentence}`} />
-      <Card style={{ gap: 0 }}>
-        {rows.map(({ category, planned, spent, ratio }, i) => (
-          <View key={category.id}>
-            {i > 0 ? <Divider /> : null}
-            <Pressable
-              onPress={() => router.push({ pathname: '/category/[id]', params: { id: category.id } })}
-              style={styles.row}>
-              <CategoryIcon category={category} size={36} />
-              <View style={{ flex: 1, gap: 6 }}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Row>
-                    <Text style={styles.name}>{category.name}</Text>
-                    {category.elasticity === 'fixed' ? (
-                      <Pill label="Fixed" color={Colors.fixed} background={Colors.fixedSoft} />
-                    ) : null}
-                  </Row>
-                  <Text style={styles.amount}>
-                    {formatMoney(spent)} <Text style={styles.of}>/ {formatMoney(Math.round(planned))}</Text>
-                  </Text>
-                </Row>
-                <ProgressBar value={ratio} pace={series.nowX} color={statusColor(ratio, series.nowX)} height={6} />
-              </View>
-            </Pressable>
-          </View>
-        ))}
-      </Card>
-      <Muted style={{ textAlign: 'center' }}>The thin line marks where you are in the {period}.</Muted>
+      <Muted style={{ textAlign: 'center' }}>
+        {view === 'overall'
+          ? 'Green while under the budget line; red when spending goes above it.'
+          : 'Solid bars are spending. Dotted outlines are each category’s limit.'}
+      </Muted>
 
       <Button label="Adjust the plan in What-if" variant="secondary" onPress={() => router.push('/what-if')} />
     </Screen>
@@ -78,9 +66,16 @@ export default function GraphScreen() {
 }
 
 const styles = StyleSheet.create({
+  viewToggle: {
+    flexDirection: 'row',
+    backgroundColor: Colors.surfaceStrong,
+    borderRadius: Radius.pill,
+    padding: 3,
+    alignSelf: 'stretch',
+  },
+  viewItem: { flex: 1, paddingVertical: 9, paddingHorizontal: 10, borderRadius: Radius.pill, alignItems: 'center' },
+  viewItemActive: { backgroundColor: Colors.background },
+  viewLabel: { fontSize: FontSize.sm, color: Colors.textMuted, ...font('500'), letterSpacing: Tracking.ui, textAlign: 'center' },
+  viewLabelActive: { color: Colors.text, ...font('600') },
   windowLabel: { fontSize: FontSize.lg, ...font('600'), color: Colors.text },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm },
-  name: { fontSize: FontSize.md, ...font('500'), color: Colors.text },
-  amount: { fontSize: FontSize.sm, ...font('600'), color: Colors.text },
-  of: { color: Colors.textMuted, ...font('400') },
 });

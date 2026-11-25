@@ -21,8 +21,8 @@ export function useBudgetSeries(period: Period) {
 }
 
 /**
- * The overall-budget graph with its period toggle and the proposed-line
- * panel. Used on the home page (compact) and the graph detail screen.
+ * The overall-budget graph with its period toggle. Tapping the horizontal
+ * budget line opens suggestions. Used on home and the graph detail screen.
  */
 export function OverallGraph({
   period,

@@ -12,10 +12,10 @@ const GRID = 'rgba(64,64,64,0.14)';
 /**
  * Overall-budget line graph.
  *
- *  - solid line:  actual cumulative spending up to now
- *  - dotted line: where the current pace lands by the end of the period
- *  - dashed line: the *proposed* line — tap it to see suggestions that would
- *                 bring spending back onto it
+ *  - solid line: cumulative spending (green under the limit, red above it)
+ *  - horizontal dotted line: the period's budget ceiling
+ *
+ * Tap the budget line to open suggestions that would bring spending back under it.
  */
 export function BudgetGraph({
   series,
@@ -44,15 +44,18 @@ export function BudgetGraph({
   const px = (x: number) => pad.left + x * innerW;
   const py = (y: number) => pad.top + innerH - (y / series.yMax) * innerH;
   const toPath = (pts: GraphPoint[]) =>
-    pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(' ');
+    pts.length === 0
+      ? ''
+      : pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${px(p.x).toFixed(1)},${py(p.y).toFixed(1)}`).join(' ');
 
   const last = series.actual[series.actual.length - 1];
-  const overLine = series.spent > series.proposedNow;
-  const actualColor = overLine ? Colors.approaching : Colors.onPace;
-  const proposedColor = proposedActive ? Colors.primary : Colors.textMuted;
+  const overBudget = series.spent > series.budget;
+  const tipColor = overBudget ? Colors.overBudget : Colors.onPace;
+  const limitColor = proposedActive ? Colors.primary : Colors.textMuted;
+  const { under, over } = splitAtLimit(series.actual, series.budget);
 
-  // Horizontal guide at the budget level plus a mid line.
-  const guides = [series.budget, series.budget / 2].filter((v) => v > 0 && v < series.yMax);
+  const midGuide = series.budget / 2;
+  const showMid = midGuide > 0 && midGuide < series.yMax;
 
   return (
     <View style={{ gap: Spacing.sm }}>
@@ -72,28 +75,38 @@ export function BudgetGraph({
       <View onLayout={onLayout} style={{ height }}>
         {width > 0 ? (
           <Svg width={width} height={height}>
-            {guides.map((g) => (
+            {showMid ? (
               <Line
-                key={g}
                 x1={pad.left}
                 x2={width - pad.right}
-                y1={py(g)}
-                y2={py(g)}
+                y1={py(midGuide)}
+                y2={py(midGuide)}
                 stroke={GRID}
                 strokeWidth={1}
               />
-            ))}
-            {guides.map((g) => (
-              <SvgText key={`l${g}`} x={pad.left - 6} y={py(g) + 4} fontSize={10} fontFamily={Fonts['500']} fill={Colors.textMuted} textAnchor="end">
-                {formatMoney(Math.round(g))}
+            ) : null}
+            {showMid ? (
+              <SvgText
+                x={pad.left - 6}
+                y={py(midGuide) + 4}
+                fontSize={10}
+                fontFamily={Fonts['500']}
+                fill={Colors.textMuted}
+                textAnchor="end">
+                {formatMoney(Math.round(midGuide))}
               </SvgText>
-            ))}
+            ) : null}
 
-            {/* x-axis labels */}
             <SvgText x={pad.left} y={height - 6} fontSize={10} fontFamily={Fonts['500']} fill={Colors.textMuted}>
               {window.axisStart}
             </SvgText>
-            <SvgText x={width - pad.right} y={height - 6} fontSize={10} fontFamily={Fonts['500']} fill={Colors.textMuted} textAnchor="end">
+            <SvgText
+              x={width - pad.right}
+              y={height - 6}
+              fontSize={10}
+              fontFamily={Fonts['500']}
+              fill={Colors.textMuted}
+              textAnchor="end">
               {window.axisEnd}
             </SvgText>
 
@@ -108,39 +121,101 @@ export function BudgetGraph({
               strokeDasharray="2 3"
             />
 
-            {/* proposed line (tappable on native; on web the legend chip is the tap target,
-                since react-native-svg's onPress maps to responder props that the DOM rejects) */}
-            <Path d={toPath(series.proposed)} stroke={proposedColor} strokeWidth={2} strokeDasharray="6 5" fill="none" />
+            {/* Budget ceiling — horizontal dotted line */}
+            <Line
+              x1={pad.left}
+              x2={width - pad.right}
+              y1={py(series.budget)}
+              y2={py(series.budget)}
+              stroke={limitColor}
+              strokeWidth={2}
+              strokeDasharray="4 4"
+            />
+            <SvgText
+              x={pad.left - 6}
+              y={py(series.budget) + 4}
+              fontSize={10}
+              fontFamily={Fonts['500']}
+              fill={limitColor}
+              textAnchor="end">
+              {formatMoney(Math.round(series.budget))}
+            </SvgText>
             {onPressProposed && Platform.OS !== 'web' ? (
-              <Path
-                d={toPath(series.proposed)}
+              <Line
+                x1={pad.left}
+                x2={width - pad.right}
+                y1={py(series.budget)}
+                y2={py(series.budget)}
                 stroke="transparent"
                 strokeWidth={28}
-                fill="none"
                 onPress={onPressProposed}
               />
             ) : null}
 
-            {/* projected (dotted) */}
-            {series.nowX < 0.98 ? (
-              <Path d={toPath(series.projected)} stroke={actualColor} strokeWidth={2} strokeDasharray="1 4" fill="none" opacity={0.7} />
+            {/* Spending: green under the limit, red above it */}
+            {under.length > 1 ? (
+              <Path d={toPath(under)} stroke={Colors.onPace} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
             ) : null}
-
-            {/* actual (solid) */}
-            <Path d={toPath(series.actual)} stroke={actualColor} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
-            <Circle cx={px(last.x)} cy={py(last.y)} r={4} fill={actualColor} />
+            {over.length > 1 ? (
+              <Path d={toPath(over)} stroke={Colors.overBudget} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
+            ) : null}
+            <Circle cx={px(last.x)} cy={py(last.y)} r={4} fill={tipColor} />
           </Svg>
         ) : null}
       </View>
 
       <View style={styles.legend}>
-        <LegendItem color={actualColor} label={`Spent ${formatMoney(series.spent)}`} />
+        <LegendItem color={tipColor} label={`Spent ${formatMoney(series.spent)}`} />
         <Pressable onPress={onPressProposed} disabled={!onPressProposed} hitSlop={6}>
-          <LegendItem color={proposedColor} dashed label={`Proposed ${formatMoney(series.budget)}`} underline={!!onPressProposed} />
+          <LegendItem
+            color={limitColor}
+            dashed
+            label={`Budget ${formatMoney(Math.round(series.budget))}`}
+            underline={!!onPressProposed}
+          />
         </Pressable>
       </View>
     </View>
   );
+}
+
+/** Split a cumulative series where it crosses the budget ceiling. */
+export function splitAtLimit(points: GraphPoint[], limit: number): { under: GraphPoint[]; over: GraphPoint[] } {
+  const under: GraphPoint[] = [];
+  const over: GraphPoint[] = [];
+  if (points.length === 0) return { under, over };
+
+  let prev = points[0];
+  (prev.y > limit ? over : under).push(prev);
+
+  for (let i = 1; i < points.length; i++) {
+    const curr = points[i];
+    const prevOver = prev.y > limit;
+    const currOver = curr.y > limit;
+
+    if (prevOver === currOver) {
+      (currOver ? over : under).push(curr);
+    } else if (curr.y === prev.y) {
+      // Flat segment exactly on the limit — keep it with the under side.
+      under.push(curr);
+    } else {
+      const t = (limit - prev.y) / (curr.y - prev.y);
+      const cross: GraphPoint = {
+        x: prev.x + t * (curr.x - prev.x),
+        y: limit,
+      };
+      if (!prevOver) {
+        under.push(cross);
+        over.push(cross, curr);
+      } else {
+        over.push(cross);
+        under.push(cross, curr);
+      }
+    }
+    prev = curr;
+  }
+
+  return { under, over };
 }
 
 function LegendItem({
