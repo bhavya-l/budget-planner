@@ -50,7 +50,7 @@ export function HomeSuggestions() {
         <Text style={styles.sectionTitle}>Daily suggestions</Text>
         <Muted>Based on your recorded spending</Muted>
       </View>
-      <Text style={styles.sectionMore}>Details</Text>
+      <Text style={styles.sectionMore}>View all</Text>
       <Ionicons name="chevron-forward" size={16} color={Colors.primary} />
     </Pressable>
     <Card style={[{ gap: Spacing.sm }, item ? styles.suggestionCard : undefined]}>
@@ -94,7 +94,6 @@ export function HomeSuggestions() {
     </Card>
     {generated.error ? <View accessibilityRole="alert"><Muted>{generated.error}</Muted></View> : null}
     <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <Pressable accessibilityRole="button" onPress={() => router.push('/suggestions')} style={styles.linkButton}><Text style={styles.footerLink}>All suggestions</Text></Pressable>
       <Pressable accessibilityRole="button" onPress={() => router.push('/alerts')} style={styles.linkButton}><Text style={styles.footerLink}>All alerts{alerts.length ? ` (${alerts.length})` : ''}</Text></Pressable>
     </Row>
   </View>;

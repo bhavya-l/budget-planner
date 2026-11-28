@@ -4,8 +4,11 @@ import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { currentMonthKey, formatMoney } from '@/lib/format';
 import { isGoalAmount } from '@/lib/goalValidation';
 import { newId, useBudget } from '@/lib/store';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+const CATEGORIES_PER_PAGE = 3;
 
 /**
  * Monthly savings plan, savings-by-category, and personal goals.
@@ -13,7 +16,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
  * Category rows emphasize money kept under each budget (this month's savings
  * from that category), not spend tracking — Overview covers spending graphs.
  */
-export function GoalsPanel({ compact = false }: { compact?: boolean }) {
+export function GoalsPanel() {
   const { state, dispatch, spentByCategory } = useBudget();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -22,6 +25,8 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
   const [logGoalId, setLogGoalId] = useState<string | null>(null);
   const [logAmount, setLogAmount] = useState('');
   const [logError, setLogError] = useState('');
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
+  const [categoryPage, setCategoryPage] = useState(0);
 
   const income = state.settings.monthlyIncome;
   const plan = state.settings.monthlySavingsPlan;
@@ -41,7 +46,6 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
       ratio,
       shortfall,
       onTrack,
-      label: plan.mode === 'percent' ? `${plan.value}% of income` : 'Dollar target',
     };
   }, [plan, income, totalSpent]);
 
@@ -60,6 +64,14 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
       })
       .sort((a, b) => b.saved - a.saved || a.overspend - b.overspend || a.category.name.localeCompare(b.category.name));
   }, [state.categories, spentByCategory, plan]);
+
+  const categoryPageCount = Math.ceil(categoryRows.length / CATEGORIES_PER_PAGE);
+  const currentCategoryPage = Math.min(categoryPage, Math.max(0, categoryPageCount - 1));
+  const visibleCategories = categoryRows.slice(
+    currentCategoryPage * CATEGORIES_PER_PAGE,
+    (currentCategoryPage + 1) * CATEGORIES_PER_PAGE,
+  );
+  const overBudgetCount = categoryRows.filter(row => row.overspend > 0).length;
 
   const addGoal = () => {
     const t = Number(target);
@@ -101,13 +113,6 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
 
   return (
     <View style={{ gap: Spacing.lg }}>
-      {!compact ? (
-        <Muted>
-          Track the monthly amount you want to keep, see how each category is doing, then personal
-          milestones like a trip.
-        </Muted>
-      ) : null}
-
       <View style={{ gap: Spacing.sm }}>
         <SectionHeader title="Monthly savings" />
         {monthly && plan ? (
@@ -125,15 +130,9 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
             </Text>
             <ProgressBar value={monthly.ratio} color={monthly.onTrack ? Colors.onPace : Colors.approaching} height={10} />
             <Muted>
-              {monthly.label}
-              {income > 0 ? ` · income ${formatMoney(income)}` : ''}. Leftover after this month’s
-              spending counts toward the target.
+              Income minus this month’s spending, compared with your savings target.
+              {!monthly.onTrack ? ` ${formatMoney(monthly.shortfall)} below target.` : ''}
             </Muted>
-            {!monthly.onTrack ? (
-              <Muted>About {formatMoney(monthly.shortfall)} more to leave unspent to hit the plan.</Muted>
-            ) : (
-              <Muted>You’ve left enough unspent to cover this month’s savings target.</Muted>
-            )}
           </Card>
         ) : (
           <Card>
@@ -146,44 +145,71 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
       </View>
 
       <View style={{ gap: Spacing.sm }}>
-        <SectionHeader title="Savings by category" />
-        <Muted>Money still under each category budget this month — what you’re keeping from that slice of the plan.</Muted>
-        <Card style={{ gap: 0 }}>
+        <SectionHeader title="Remaining by category" />
+        <Card style={{ gap: 0, paddingVertical: Spacing.xs }}>
           {categoryRows.length === 0 ? (
             <Muted>No categories yet.</Muted>
-          ) : (
-            categoryRows.map((row, i) => {
-              const over = row.overspend > 0;
-              const color = over ? Colors.overBudget : Colors.onPace;
-              return (
-                <View key={row.category.id}>
-                  {i > 0 ? <Divider /> : null}
-                  <View style={styles.categoryRow}>
-                    <CategoryIcon category={row.category} size={32} />
-                    <View style={{ flex: 1, gap: 6 }}>
-                      <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-                        <Text style={styles.categoryName}>{row.category.name}</Text>
-                        <Text style={[styles.goalAmount, { color }]}>
-                          {over ? `−${formatMoney(row.overspend)}` : formatMoney(row.saved)}
-                          <Text style={styles.of}>{over ? ' over' : ' saved'}</Text>
-                        </Text>
-                      </Row>
-                      <ProgressBar value={row.progress} color={color} height={6} />
-                      <Muted>
-                        {row.planned > 0
-                          ? over
-                            ? `Needed ${formatMoney(row.planned)} toward savings · spent ${formatMoney(row.spent)} of ${formatMoney(row.budget)}`
-                            : `${formatMoney(row.saved)} of ${formatMoney(row.planned)} planned savings · spent ${formatMoney(row.spent)}`
-                          : over
-                            ? `Spent ${formatMoney(row.spent)} of ${formatMoney(row.budget)} budget`
-                            : `${formatMoney(row.saved)} still unspent of ${formatMoney(row.budget)}`}
-                      </Muted>
+          ) : <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${categoriesExpanded ? 'Collapse' : 'Expand'} ${categoryRows.length} ${categoryRows.length === 1 ? 'category' : 'categories'}, ${overBudgetCount} over budget`}
+              accessibilityState={{ expanded: categoriesExpanded }}
+              onPress={() => setCategoriesExpanded(expanded => !expanded)}
+              style={styles.categoryToggle}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.categoryName}>
+                  {categoryRows.length} {categoryRows.length === 1 ? 'category' : 'categories'}
+                  {overBudgetCount > 0 ? <Text style={{ color: Colors.overBudget }}> · {overBudgetCount} over budget</Text> : null}
+                </Text>
+              </View>
+              <Ionicons name={categoriesExpanded ? 'chevron-up' : 'chevron-down'} size={20} color={Colors.textMuted} />
+            </Pressable>
+            {categoriesExpanded ? <>
+              <Divider />
+              <View>
+                {visibleCategories.map((row, i) => {
+                  const over = row.overspend > 0;
+                  const color = over ? Colors.overBudget : Colors.onPace;
+                  return (
+                    <View key={row.category.id}>
+                      {i > 0 ? <Divider /> : null}
+                      <View style={styles.categoryRow}>
+                        <CategoryIcon category={row.category} size={32} />
+                        <View style={{ flex: 1, gap: 6 }}>
+                          <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                            <Text numberOfLines={1} style={styles.categoryName}>{row.category.name}</Text>
+                            <Text numberOfLines={1} style={[styles.goalAmount, { color }]}>
+                              {formatMoney(over ? row.overspend : row.saved)}
+                              {over ? <Text style={styles.of}> over</Text> : null}
+                            </Text>
+                          </Row>
+                          <ProgressBar value={row.progress} color={color} height={6} />
+                          <Text style={styles.categoryDetail}>
+                            {row.planned > 0
+                              ? over
+                                ? `Needed ${formatMoney(row.planned)} toward savings · spent ${formatMoney(row.spent)} of ${formatMoney(row.budget)}`
+                                : `${formatMoney(row.planned)} planned savings · spent ${formatMoney(row.spent)}`
+                              : over
+                                ? `Spent ${formatMoney(row.spent)} of ${formatMoney(row.budget)} budget`
+                                : `Budget ${formatMoney(row.budget)}`}
+                          </Text>
+                        </View>
+                      </View>
                     </View>
-                  </View>
-                </View>
-              );
-            })
-          )}
+                  );
+                })}
+              </View>
+              {categoryPageCount > 1 ? <Row style={styles.pagination}>
+                <Button accessibilityRole="button" accessibilityLabel="Previous category page" label="Previous" variant="ghost" disabled={currentCategoryPage === 0}
+                  onPress={() => setCategoryPage(currentCategoryPage - 1)} style={styles.pageButton} />
+                <Text accessibilityLiveRegion="polite" style={styles.status}>
+                  {currentCategoryPage + 1} of {categoryPageCount}
+                </Text>
+                <Button accessibilityRole="button" accessibilityLabel="Next category page" label="Next" variant="ghost" disabled={currentCategoryPage === categoryPageCount - 1}
+                  onPress={() => setCategoryPage(currentCategoryPage + 1)} style={styles.pageButton} />
+              </Row> : null}
+            </> : null}
+          </>}
         </Card>
       </View>
 
@@ -323,6 +349,10 @@ const styles = StyleSheet.create({
   categoryName: { fontSize: FontSize.md, ...font('500'), color: Colors.text, flexShrink: 1 },
   of: { color: Colors.textMuted, ...font('400') },
   status: { fontSize: FontSize.sm, ...font('600') },
+  categoryToggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
+  categoryDetail: { fontSize: FontSize.sm, lineHeight: 20, color: Colors.textMuted, ...font('500') },
+  pagination: { justifyContent: 'space-between', marginTop: Spacing.sm },
+  pageButton: { paddingHorizontal: Spacing.sm },
   categoryRow: {
     flexDirection: 'row',
     alignItems: 'center',

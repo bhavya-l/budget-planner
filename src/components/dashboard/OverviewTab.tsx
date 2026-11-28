@@ -94,7 +94,7 @@ export function OverviewTab({ contentBottomInset }: { contentBottomInset: number
           : 'Solid bars are spending. Dotted outlines are each category’s limit.'}
       </Muted>
 
-      <Button label="Adjust the plan in What-if" variant="secondary" onPress={() => router.push('/what-if')} />
+      <Button label="Explore adjustments" variant="secondary" onPress={() => router.push('/what-if')} />
     </ScrollView>
   );
 }

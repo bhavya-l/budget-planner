@@ -9,7 +9,7 @@ import { GoalsTab } from '@/components/dashboard/GoalsTab';
 import { OverviewTab } from '@/components/dashboard/OverviewTab';
 import { TabPager } from '@/components/dashboard/TabPager';
 import { NotificationBell } from '@/components/NotificationBell';
-import { Muted, Row, Title } from '@/components/ui';
+import { Muted, Row } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 
 /**
@@ -29,18 +29,15 @@ export default function HomeScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top + Spacing.md }]}>
       <View style={styles.header}>
-        <View>
-          <Muted>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Muted>
-          <Title>Budget</Title>
-        </View>
+        <Muted>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Muted>
         <Row style={{ gap: 12 }}>
           <NotificationBell />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Settings"
             onPress={() => router.push('/settings')}
-            hitSlop={8}>
-            <Ionicons name="settings-outline" size={24} color={Colors.textMuted} />
+            style={styles.headerIcon}>
+            <Ionicons name="settings-outline" size={24} color={Colors.text} />
           </Pressable>
         </Row>
       </View>
@@ -61,8 +58,9 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     marginBottom: Spacing.md,
   },
   body: { flex: 1, minHeight: 0 },
+  headerIcon: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });

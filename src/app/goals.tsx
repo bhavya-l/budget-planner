@@ -8,7 +8,7 @@ import { Screen } from '@/components/ui';
 export default function GoalsScreen() {
   return (
     <Screen>
-      <GoalsPanel compact />
+      <GoalsPanel />
     </Screen>
   );
 }
