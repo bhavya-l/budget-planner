@@ -14,7 +14,7 @@ type GraphView = 'overall' | 'category';
 /**
  * Budget health: overall line graph and per-category bars for the selected period.
  */
-export function OverviewTab() {
+export function OverviewTab({ contentBottomInset }: { contentBottomInset: number }) {
   const router = useRouter();
   const { totalBudget, totalSpent } = useBudget();
   const [view, setView] = useState<GraphView>('overall');
@@ -27,7 +27,7 @@ export function OverviewTab() {
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: contentBottomInset }]}
       keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
       showsVerticalScrollIndicator={false}>
@@ -101,7 +101,7 @@ export function OverviewTab() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { gap: Spacing.lg, paddingBottom: Spacing.xxl, paddingRight: Spacing.xs },
+  content: { gap: Spacing.lg, paddingRight: Spacing.xs },
   heroAmount: { fontSize: FontSize.xxl, lineHeight: 44, ...font('700'), letterSpacing: Tracking.display },
   track: {
     height: 8,

@@ -11,7 +11,7 @@ import type React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 /** Today's spending and daily suggestions — the day-to-day dashboard. */
-export function DailyTab() {
+export function DailyTab({ contentBottomInset }: { contentBottomInset: number }) {
   const router = useRouter();
   const { state, categoryById } = useBudget();
   const today = todaysTransactions(state.transactions);
@@ -21,7 +21,7 @@ export function DailyTab() {
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: contentBottomInset }]}
       keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
       showsVerticalScrollIndicator={false}>
@@ -104,7 +104,7 @@ function Section({
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { gap: Spacing.xl, paddingBottom: Spacing.xxl, paddingRight: Spacing.xs },
+  content: { gap: Spacing.xl, paddingRight: Spacing.xs },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sectionTitle: { fontSize: FontSize.lg, ...font('600'), color: Colors.text, letterSpacing: Tracking.title },
   sectionMore: { fontSize: FontSize.sm, color: Colors.primary, ...font('600'), letterSpacing: Tracking.ui },

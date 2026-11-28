@@ -11,7 +11,6 @@ import { TabPager } from '@/components/dashboard/TabPager';
 import { NotificationBell } from '@/components/NotificationBell';
 import { Muted, Row, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
-import { currentMonthLabel } from '@/lib/format';
 
 /**
  * Main dashboard — three swipeable / tappable tabs:
@@ -23,12 +22,15 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
+  const [tabBarHeight, setTabBarHeight] = useState(48);
+  const tabBarBottom = insets.bottom + Spacing.md;
+  const contentBottomInset = tabBarBottom + tabBarHeight + Spacing.lg;
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + Spacing.md, paddingBottom: insets.bottom }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + Spacing.md }]}>
       <View style={styles.header}>
         <View>
-          <Muted>{currentMonthLabel()}</Muted>
+          <Muted>{new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Muted>
           <Title>Budget</Title>
         </View>
         <Row style={{ gap: 12 }}>
@@ -44,10 +46,10 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.body}>
-        <TabPager index={tab} onIndexChange={setTab}>
-          <DailyTab />
-          <OverviewTab />
-          <GoalsTab />
+        <TabPager index={tab} onIndexChange={setTab} bottomOffset={tabBarBottom} onTabBarHeightChange={setTabBarHeight}>
+          <DailyTab contentBottomInset={contentBottomInset} />
+          <OverviewTab contentBottomInset={contentBottomInset} />
+          <GoalsTab contentBottomInset={contentBottomInset} />
         </TabPager>
       </View>
     </View>

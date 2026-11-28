@@ -21,16 +21,20 @@ export const DASHBOARD_TABS: { id: DashboardTabId; label: string }[] = [
 ];
 
 /**
- * Clickable tab strip + horizontal paging. Tabs sit under the pages.
+ * Clickable floating tab strip + horizontal paging. Pages scroll behind the tabs.
  * Swipe between pages or tap a tab. Highlight tracks scroll position.
  */
 export function TabPager({
   index,
   onIndexChange,
+  bottomOffset,
+  onTabBarHeightChange,
   children,
 }: {
   index: number;
   onIndexChange: (index: number) => void;
+  bottomOffset: number;
+  onTabBarHeightChange: (height: number) => void;
   children: React.ReactNode;
 }) {
   const pages = React.Children.toArray(children);
@@ -93,7 +97,10 @@ export function TabPager({
         ) : null}
       </View>
 
-      <View style={styles.tabs} accessibilityRole="tablist">
+      <View
+        style={[styles.tabs, { bottom: bottomOffset }]}
+        onLayout={(event) => onTabBarHeightChange(event.nativeEvent.layout.height)}
+        accessibilityRole="tablist">
         {DASHBOARD_TABS.map((tab, i) => {
           const active = i === index;
           return (
@@ -116,14 +123,20 @@ const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
   pager: { flex: 1, minHeight: 0, overflow: 'hidden' },
   tabs: {
+    position: 'absolute',
+    left: Spacing.sm,
+    right: Spacing.sm,
+    zIndex: 1,
     flexDirection: 'row',
-    backgroundColor: Colors.surfaceStrong,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: '#D8DEE7',
     borderRadius: Radius.pill,
-    padding: 3,
-    marginTop: Spacing.md,
+    padding: 4,
+    boxShadow: '0px 4px 18px rgba(20, 30, 50, 0.12)',
   },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: Radius.pill, alignItems: 'center' },
-  tabActive: { backgroundColor: Colors.background },
+  tab: { flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 10, borderRadius: Radius.pill, alignItems: 'center' },
+  tabActive: { backgroundColor: '#EAF1FC' },
   tabLabel: { fontSize: FontSize.sm, color: Colors.textMuted, ...font('500'), letterSpacing: Tracking.ui },
-  tabLabelActive: { color: Colors.text, ...font('600') },
+  tabLabelActive: { color: '#285EA8', ...font('600') },
 });

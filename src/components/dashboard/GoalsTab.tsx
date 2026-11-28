@@ -3,11 +3,11 @@ import { Spacing } from '@/constants/theme';
 import { ScrollView, StyleSheet } from 'react-native';
 
 /** Goals dashboard page: monthly savings plan + personal milestones. */
-export function GoalsTab() {
+export function GoalsTab({ contentBottomInset }: { contentBottomInset: number }) {
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: contentBottomInset }]}
       keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
       showsVerticalScrollIndicator={false}>
@@ -18,5 +18,5 @@ export function GoalsTab() {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { paddingBottom: Spacing.xxl, paddingRight: Spacing.xs },
+  content: { paddingRight: Spacing.xs },
 });
