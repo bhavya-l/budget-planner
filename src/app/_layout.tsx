@@ -18,16 +18,13 @@ SplashScreen.preventAutoHideAsync();
 /**
  * Root navigator.
  *
- * Single-page layout: `index` is the only top-level screen. There is no tab
- * bar or menu. Each section of the page pushes a detail screen onto this
- * stack, and deeper screens (What-if, Goals, Alerts, category, suggestion)
- * are reached from inside those details.
+ * `index` is the dashboard with Daily / Overview / Goals tabs. Detail screens
+ * (entries, suggestions, graph, What-if, Alerts, category, recommendation)
+ * push onto this stack from inside a tab.
  *
- *   onboarding -> index -> entries | suggestions | graph -> ...
+ *   onboarding -> index (tabs) -> entries | suggestions | graph | goals -> ...
  *
- * The report's design says automation should start from settings the user
- * sets themselves, so first launch goes through a short onboarding before
- * the page is shown.
+ * First launch goes through onboarding before the dashboard is shown.
  */
 function RootNavigator() {
   const { state } = useBudget();
@@ -54,7 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="demo-report" options={{ title: 'Monthly review' }} />
         <Stack.Screen name="entries" options={{ title: 'Daily entries' }} />
         <Stack.Screen name="suggestions" options={{ title: 'Daily suggestions' }} />
-        <Stack.Screen name="graph" options={{ title: 'Overall budget' }} />
+        <Stack.Screen name="graph" options={{ title: 'Budget graphs' }} />
 
         {/* Reached from inside the details */}
         <Stack.Screen name="what-if" options={{ title: 'What-if' }} />
