@@ -1,21 +1,20 @@
-import { Button, Card, Muted, ProgressBar, Row, SectionHeader } from '@/components/ui';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { Button, Card, Divider, Muted, ProgressBar, Row, SectionHeader } from '@/components/ui';
 import { Colors, FontSize, Radius, Spacing, font } from '@/constants/theme';
 import { currentMonthKey, formatMoney } from '@/lib/format';
 import { isGoalAmount } from '@/lib/goalValidation';
 import { newId, useBudget } from '@/lib/store';
-import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 /**
- * Monthly savings plan + personal goals.
+ * Monthly savings plan, savings-by-category, and personal goals.
  *
- * The monthly target from setup is a plan baked into category budgets.
- * Personal goals are separate milestones the user funds over time.
+ * Category rows emphasize money kept under each budget (this month's savings
+ * from that category), not spend tracking — Overview covers spending graphs.
  */
 export function GoalsPanel({ compact = false }: { compact?: boolean }) {
-  const router = useRouter();
-  const { state, dispatch, totalSpent } = useBudget();
+  const { state, dispatch, spentByCategory } = useBudget();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
@@ -27,16 +26,40 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
   const income = state.settings.monthlyIncome;
   const plan = state.settings.monthlySavingsPlan;
   const monthKey = currentMonthKey();
+  const totalSpent = Object.values(spentByCategory).reduce((a, b) => a + b, 0);
 
   const monthly = useMemo(() => {
     if (!plan) return null;
     const leftover = Math.max(0, income - totalSpent);
-    const target = plan.target;
-    const ratio = target > 0 ? Math.min(1, leftover / target) : leftover > 0 ? 1 : 0;
-    const shortfall = Math.max(0, target - leftover);
-    const onTrack = leftover >= target;
-    return { leftover, target, ratio, shortfall, onTrack, label: plan.mode === 'percent' ? `${plan.value}% of income` : 'Dollar target' };
+    const targetAmount = plan.target;
+    const ratio = targetAmount > 0 ? Math.min(1, leftover / targetAmount) : leftover > 0 ? 1 : 0;
+    const shortfall = Math.max(0, targetAmount - leftover);
+    const onTrack = leftover >= targetAmount;
+    return {
+      leftover,
+      target: targetAmount,
+      ratio,
+      shortfall,
+      onTrack,
+      label: plan.mode === 'percent' ? `${plan.value}% of income` : 'Dollar target',
+    };
   }, [plan, income, totalSpent]);
+
+  const categoryRows = useMemo(() => {
+    return state.categories
+      .map((category) => {
+        const spent = spentByCategory[category.id] ?? 0;
+        const budget = category.budget;
+        const saved = Math.max(0, Math.round((budget - spent) * 100) / 100);
+        const overspend = Math.max(0, Math.round((spent - budget) * 100) / 100);
+        const planned = plan?.overrides?.[category.id] ?? 0;
+        // Progress toward the planned cut when set; otherwise share of budget still unspent.
+        const goal = planned > 0 ? planned : budget;
+        const progress = overspend > 0 ? 0 : goal > 0 ? Math.min(1, saved / goal) : saved > 0 ? 1 : 0;
+        return { category, spent, budget, saved, overspend, planned, progress };
+      })
+      .sort((a, b) => b.saved - a.saved || a.overspend - b.overspend || a.category.name.localeCompare(b.category.name));
+  }, [state.categories, spentByCategory, plan]);
 
   const addGoal = () => {
     const t = Number(target);
@@ -80,8 +103,8 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
     <View style={{ gap: Spacing.lg }}>
       {!compact ? (
         <Muted>
-          Track the monthly amount you want to keep, then personal milestones like a trip. Category
-          budgets already reflect your savings plan from setup.
+          Track the monthly amount you want to keep, see how each category is doing, then personal
+          milestones like a trip.
         </Muted>
       ) : null}
 
@@ -107,34 +130,61 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
               spending counts toward the target.
             </Muted>
             {!monthly.onTrack ? (
-              <Muted>
-                About {formatMoney(monthly.shortfall)} more to leave unspent to hit the plan.
-              </Muted>
+              <Muted>About {formatMoney(monthly.shortfall)} more to leave unspent to hit the plan.</Muted>
             ) : (
               <Muted>You’ve left enough unspent to cover this month’s savings target.</Muted>
             )}
-            <Button
-              label="Adjust budgets in What-if"
-              variant="secondary"
-              onPress={() => router.push('/what-if')}
-              style={{ paddingVertical: 8 }}
-            />
           </Card>
         ) : (
           <Card>
             <Text style={styles.goalName}>No monthly savings target</Text>
             <Muted>
-              Set one during setup, or trim category budgets in What-if so you keep more of your
-              income each month.
+              Set one during setup so category budgets reflect how much you want to keep each month.
             </Muted>
-            <Button
-              label="Open What-if"
-              variant="secondary"
-              onPress={() => router.push('/what-if')}
-              style={{ paddingVertical: 8 }}
-            />
           </Card>
         )}
+      </View>
+
+      <View style={{ gap: Spacing.sm }}>
+        <SectionHeader title="Savings by category" />
+        <Muted>Money still under each category budget this month — what you’re keeping from that slice of the plan.</Muted>
+        <Card style={{ gap: 0 }}>
+          {categoryRows.length === 0 ? (
+            <Muted>No categories yet.</Muted>
+          ) : (
+            categoryRows.map((row, i) => {
+              const over = row.overspend > 0;
+              const color = over ? Colors.overBudget : Colors.onPace;
+              return (
+                <View key={row.category.id}>
+                  {i > 0 ? <Divider /> : null}
+                  <View style={styles.categoryRow}>
+                    <CategoryIcon category={row.category} size={32} />
+                    <View style={{ flex: 1, gap: 6 }}>
+                      <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
+                        <Text style={styles.categoryName}>{row.category.name}</Text>
+                        <Text style={[styles.goalAmount, { color }]}>
+                          {over ? `−${formatMoney(row.overspend)}` : formatMoney(row.saved)}
+                          <Text style={styles.of}>{over ? ' over' : ' saved'}</Text>
+                        </Text>
+                      </Row>
+                      <ProgressBar value={row.progress} color={color} height={6} />
+                      <Muted>
+                        {row.planned > 0
+                          ? over
+                            ? `Needed ${formatMoney(row.planned)} toward savings · spent ${formatMoney(row.spent)} of ${formatMoney(row.budget)}`
+                            : `${formatMoney(row.saved)} of ${formatMoney(row.planned)} planned savings · spent ${formatMoney(row.spent)}`
+                          : over
+                            ? `Spent ${formatMoney(row.spent)} of ${formatMoney(row.budget)} budget`
+                            : `${formatMoney(row.saved)} still unspent of ${formatMoney(row.budget)}`}
+                      </Muted>
+                    </View>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </Card>
       </View>
 
       <View style={{ gap: Spacing.sm }}>
@@ -142,7 +192,10 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
         {state.goals.length === 0 && !adding ? (
           <Card>
             <Text style={styles.goalName}>Nothing saved for yet</Text>
-            <Muted>Add a trip, emergency fund, or another milestone. Progress is separate from monthly budget limits.</Muted>
+            <Muted>
+              Add a trip, emergency fund, or another milestone. Progress is separate from monthly
+              budget limits.
+            </Muted>
           </Card>
         ) : null}
 
@@ -165,7 +218,7 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
                   ? 'Reached — nice work.'
                   : months !== null
                     ? `Setting aside ${formatMoney(g.monthlyContribution)}/mo — about ${months} ${months === 1 ? 'month' : 'months'} to go.`
-                    : `${formatMoney(remaining)} still to go. Log progress or free up room in What-if.`}
+                    : `${formatMoney(remaining)} still to go. Log progress as you set money aside.`}
               </Muted>
               {logging ? (
                 <View style={{ gap: Spacing.sm }}>
@@ -200,24 +253,16 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
                   </Row>
                 </View>
               ) : (
-                <Row>
-                  <Button
-                    label="Log savings"
-                    variant="secondary"
-                    onPress={() => {
-                      setLogGoalId(g.id);
-                      setLogAmount('');
-                      setLogError('');
-                    }}
-                    style={{ flex: 1, paddingVertical: 8 }}
-                  />
-                  <Button
-                    label="Find room"
-                    variant="secondary"
-                    onPress={() => router.push('/what-if')}
-                    style={{ flex: 1, paddingVertical: 8 }}
-                  />
-                </Row>
+                <Button
+                  label="Log savings"
+                  variant="secondary"
+                  onPress={() => {
+                    setLogGoalId(g.id);
+                    setLogAmount('');
+                    setLogError('');
+                  }}
+                  style={{ paddingVertical: 8 }}
+                />
               )}
             </Card>
           );
@@ -275,8 +320,15 @@ export function GoalsPanel({ compact = false }: { compact?: boolean }) {
 const styles = StyleSheet.create({
   goalName: { fontSize: FontSize.lg, ...font('600'), color: Colors.text },
   goalAmount: { fontSize: FontSize.md, ...font('600'), color: Colors.text },
+  categoryName: { fontSize: FontSize.md, ...font('500'), color: Colors.text, flexShrink: 1 },
   of: { color: Colors.textMuted, ...font('400') },
   status: { fontSize: FontSize.sm, ...font('600') },
+  categoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
   input: {
     fontSize: FontSize.md,
     color: Colors.text,

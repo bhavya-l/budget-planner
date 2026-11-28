@@ -21,11 +21,8 @@ export const DASHBOARD_TABS: { id: DashboardTabId; label: string }[] = [
 ];
 
 /**
- * Clickable tab strip + horizontal paging. Swipe between pages or tap a tab.
- * Each child should be a vertically scrollable page.
- *
- * Tab highlight tracks scroll position (needed on web, where momentum-end
- * often never fires).
+ * Clickable tab strip + horizontal paging. Tabs sit under the pages.
+ * Swipe between pages or tap a tab. Highlight tracks scroll position.
  */
 export function TabPager({
   index,
@@ -73,22 +70,6 @@ export function TabPager({
 
   return (
     <View style={styles.root}>
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {DASHBOARD_TABS.map((tab, i) => {
-          const active = i === index;
-          return (
-            <Pressable
-              key={tab.id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              onPress={() => onIndexChange(i)}
-              style={[styles.tab, active && styles.tabActive]}>
-              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{tab.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       <View style={styles.pager} onLayout={onLayout}>
         {width > 0 ? (
           <ScrollView
@@ -111,22 +92,38 @@ export function TabPager({
           </ScrollView>
         ) : null}
       </View>
+
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {DASHBOARD_TABS.map((tab, i) => {
+          const active = i === index;
+          return (
+            <Pressable
+              key={tab.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              onPress={() => onIndexChange(i)}
+              style={[styles.tab, active && styles.tabActive]}>
+              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, minHeight: 0 },
+  pager: { flex: 1, minHeight: 0, overflow: 'hidden' },
   tabs: {
     flexDirection: 'row',
     backgroundColor: Colors.surfaceStrong,
     borderRadius: Radius.pill,
     padding: 3,
-    marginBottom: Spacing.md,
+    marginTop: Spacing.md,
   },
   tab: { flex: 1, paddingVertical: 10, borderRadius: Radius.pill, alignItems: 'center' },
   tabActive: { backgroundColor: Colors.background },
   tabLabel: { fontSize: FontSize.sm, color: Colors.textMuted, ...font('500'), letterSpacing: Tracking.ui },
   tabLabelActive: { color: Colors.text, ...font('600') },
-  pager: { flex: 1, minHeight: 0, overflow: 'hidden' },
 });
