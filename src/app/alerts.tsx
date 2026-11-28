@@ -1,5 +1,5 @@
 import { NotificationList } from '@/components/NotificationList';
-import Slider from '@react-native-community/slider';
+import Slider from '@/components/Slider';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card, Divider, Muted, Row, Screen, SectionHeader } from '@/components/ui';

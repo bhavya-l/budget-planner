@@ -3,6 +3,7 @@ import {
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -40,6 +41,7 @@ export function TabPager({
   const pages = React.Children.toArray(children);
   const [width, setWidth] = useState(0);
   const pagerRef = useRef<ScrollView>(null);
+  const webPagerRef = useRef<HTMLDivElement>(null);
   const pageCount = pages.length;
   /** When true, index changed from a swipe — don't fight the scroll with scrollTo. */
   const syncFromSwipe = useRef(false);
@@ -52,7 +54,11 @@ export function TabPager({
       syncFromSwipe.current = false;
       return;
     }
-    pagerRef.current?.scrollTo({ x: index * width, animated: true });
+    if (Platform.OS === 'web') {
+      webPagerRef.current?.scrollTo({ left: index * width, behavior: 'smooth' });
+    } else {
+      pagerRef.current?.scrollTo({ x: index * width, animated: true });
+    }
   }, [index, width]);
 
   const onLayout = (e: LayoutChangeEvent) => {
@@ -63,19 +69,38 @@ export function TabPager({
   const pageFromOffset = (x: number) =>
     Math.max(0, Math.min(pageCount - 1, Math.round(x / Math.max(width, 1))));
 
-  const syncIndexFromScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const syncIndexFromOffset = (x: number) => {
     if (!width) return;
-    const x = e.nativeEvent.contentOffset?.x ?? 0;
     const next = pageFromOffset(x);
     if (next === indexRef.current) return;
     syncFromSwipe.current = true;
     onIndexChange(next);
   };
 
+  const syncIndexFromScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    syncIndexFromOffset(e.nativeEvent.contentOffset?.x ?? 0);
+  };
+
   return (
     <View style={styles.root}>
       <View style={styles.pager} onLayout={onLayout}>
-        {width > 0 ? (
+        {width > 0 && Platform.OS === 'web' ? (
+          // Browser scrolling avoids a second React Native responder competing
+          // with each page's vertical ScrollView during touch gestures.
+          <div
+            ref={webPagerRef}
+            onScroll={(event) => {
+              if (event.target === event.currentTarget) syncIndexFromOffset(event.currentTarget.scrollLeft);
+            }}
+            style={{ display: 'flex', height: '100%', overflowX: 'auto', overflowY: 'hidden', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }}>
+            {pages.map((child, i) => (
+              <div key={DASHBOARD_TABS[i]?.id ?? i}
+                style={{ width, flex: '0 0 auto', height: '100%', display: 'flex', flexDirection: 'column', scrollSnapAlign: 'start' }}>
+                {child}
+              </div>
+            ))}
+          </div>
+        ) : width > 0 ? (
           <ScrollView
             ref={pagerRef}
             horizontal

@@ -1,4 +1,5 @@
 import pool from '../../demo/purchases.json';
+import monthlyReview from '../../demo/monthly-review-purchases.json';
 import type { Category, Settings, Transaction } from './types';
 
 export const DEMO_TRANSACTION_PREFIX = 'generated-demo:';
@@ -9,12 +10,15 @@ export const DEMO_OCTOBER_SAVINGS_PLAN: NonNullable<Settings['monthlySavingsPlan
   mode: 'percent', value: 15, allocationMethod: 'income-share', overrides: {},
 };
 
-/** Random, pre-categorized fixtures; this does not call or evaluate Jev. */
+/** Random everyday spending plus guaranteed review evidence; no classifier calls. */
 export function buildDemoPurchases(categories: Category[], now = new Date()): Transaction[] {
   const available = new Set(categories.map(category => category.id));
+  if (!available.has('other')) {
+    throw new Error('Demo purchases need the Other category for the monthly review. Complete category setup and try again.');
+  }
   // One rent payment, a few bills, and a mix of everyday spending per full month.
   const quotas: Record<string, number> = {
-    rent: 1, utilities: 3, groceries: 8, dining: 12, transport: 4, fun: 2, other: 8,
+    rent: 1, utilities: 3, groceries: 8, dining: 12, transport: 4, fun: 2,
   };
   const eligible = pool.purchases.filter(purchase =>
     purchase.clarity === 'clear' && purchase.expectedCategoryIds.length === 1 &&
@@ -32,6 +36,22 @@ export function buildDemoPurchases(categories: Category[], now = new Date()): Tr
     const daysInMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
     const lastDay = offset === 0 ? now.getDate() : daysInMonth;
     const month = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}`;
+    // Keep every themed purchase in the completed month reviewed by the report.
+    if (offset === -1) {
+      monthlyReview.purchases.forEach((purchase, index) => {
+        const day = 1 + Math.floor(index * (lastDay - 1) / (monthlyReview.purchases.length - 1));
+        const date = new Date(start.getFullYear(), start.getMonth(), day, 12);
+        transactions.push({
+          id: `${DEMO_TRANSACTION_PREFIX}${month}:${purchase.id}`,
+          description: purchase.description,
+          amount: purchase.amountCents / 100,
+          categoryId: 'other',
+          date: new Date(Math.min(date.getTime(), now.getTime())).toISOString(),
+          confidence: 1,
+          confirmed: true,
+        });
+      });
+    }
     for (const [categoryId, fullMonthCount] of Object.entries(quotas)) {
       const candidates = eligible.filter(purchase => purchase.expectedCategoryIds[0] === categoryId);
       // Fisher–Yates: sample without replacement within each category/month.
