@@ -1,4 +1,4 @@
-import Slider from '@react-native-community/slider';
+import Slider from '@/components/Slider';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TextInput } from 'react-native';
 

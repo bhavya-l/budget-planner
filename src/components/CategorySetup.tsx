@@ -2,7 +2,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Slider from '@react-native-community/slider';
+import Slider from '@/components/Slider';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { ArchetypePicker } from './ArchetypePicker';
 import { Body, Button, Card, Muted, Row } from './ui';

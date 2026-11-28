@@ -1,4 +1,4 @@
-import Slider from '@react-native-community/slider';
+import Slider from '@/components/Slider';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

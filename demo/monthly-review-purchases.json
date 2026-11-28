@@ -1,0 +1,14 @@
+{
+  "fictional": true,
+  "theme": "Pet Care",
+  "purchases": [
+    { "id": "pet-care-01", "description": "Monthly dry dog food", "amountCents": 4800 },
+    { "id": "pet-care-02", "description": "Dog walking service, week 1", "amountCents": 2500 },
+    { "id": "pet-care-03", "description": "Dog shampoo and waste bags", "amountCents": 1800 },
+    { "id": "pet-care-04", "description": "Dog walking service, week 2", "amountCents": 2500 },
+    { "id": "pet-care-05", "description": "Monthly dog grooming appointment", "amountCents": 5500 },
+    { "id": "pet-care-06", "description": "Dog walking service, week 3", "amountCents": 2500 },
+    { "id": "pet-care-07", "description": "Monthly flea prevention for dog", "amountCents": 2400 },
+    { "id": "pet-care-08", "description": "Dog walking service, week 4", "amountCents": 2500 }
+  ]
+}

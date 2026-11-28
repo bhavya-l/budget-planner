@@ -49,7 +49,8 @@ as entered data; this pool does not require amount extraction from natural langu
 
 For a quick categorization demo, choose 15–25 distinct rows without replacement.
 Use clear examples first, then a few ambiguous ones to show correction behavior.
-The DEMO button uses random sampling without a reproducible seed. It does not call
+The DEMO button uses random sampling for everyday spending and a fixed pet-care
+scenario for Other. It does not call
 Jev or Ollama; it creates pre-categorized entries using the clear fixture labels.
 
 For a monthly review demo, construct a coherent scenario rather than sampling the
@@ -73,19 +74,29 @@ totals against the chosen demo budgets before presenting a monthly report.
 
 A small ghost-style DEMO button sits beside the daily-plan note on Daily Purchases.
 It samples a full previous calendar month (up to 38 purchases) and the current
-month through today (daily-spending counts scaled by elapsed days). This keeps the
+month through today (random daily-spending counts scaled by elapsed days). This keeps the
 current dashboard populated while providing a completed month for the review
 function. It does not change the app clock or create future-dated purchases.
 
 Sampling uses the existing seven category IDs, skipping IDs absent from the shared
-list. It uses only clear, single-category fixtures. Renaming an existing category
+list. Other is required; loading fails visibly if it is absent. It uses only clear, single-category fixtures. Renaming an existing category
 keeps its ID and therefore still works. The preassigned fixture labels are demo
 conveniences, not live classification results or learned classifications.
 
 A full month samples 1 rent, 3 utilities, 8 groceries, 12 dining, 4 transport,
-2 entertainment, and 8 Other entries, without replacement within a category/month.
-Entries may recur across the two months. These are randomized demo scenarios, not
-a guarantee of particular spending patterns or specific model recommendations.
+2 entertainment entries, without replacement within a category/month.
+`monthly-review-purchases.json` supplies all 8 Other entries on every load in the
+previous calendar month only, replacing random Other sampling. These total $255 and explicitly
+describe a recurring **Pet Care** theme: dog food, weekly walking, grooming,
+hygiene supplies, and flea prevention. They are spread deterministically across
+the previous month so the monthly review includes the entire theme. No themed
+purchases are added to the current month.
+
+The fixed evidence makes a Pet Care suggestion easier for the monthly review to
+identify, but the review still uses the real model and validation pipeline. It
+does not force a proposal, bypass model failures, or guarantee a recommendation.
+Use a category setup without an existing Pet Care category to demonstrate adding
+one; after accepting that category, another equivalent suggestion is inappropriate.
 
 Generated entries use the normal Transaction fields and a `generated-demo:` ID
 prefix. Pressing DEMO again replaces only entries with that prefix, preventing

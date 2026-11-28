@@ -1,5 +1,5 @@
 import { CategoryIcon } from '@/components/CategoryIcon';
-import Slider from '@react-native-community/slider';
+import Slider from '@/components/Slider';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

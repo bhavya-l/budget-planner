@@ -62,7 +62,7 @@ export default function DemoReportScreen() {
   return <ScrollView ref={scrollRef} style={styles.screen} stickyHeaderIndices={input.hasData ? [1] : undefined}
     keyboardShouldPersistTaps="handled">
     <View style={styles.header}>
-      <Row><Pill label="DEMO REPORT" /><Muted>{monthLabel}</Muted></Row>
+      <Muted>{monthLabel}</Muted>
       <Title>Your month in review</Title>
       <Muted>A look at your spending and category suggestions. Your budget stays unchanged.</Muted>
     </View>

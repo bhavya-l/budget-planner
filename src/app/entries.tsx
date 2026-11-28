@@ -24,6 +24,7 @@ export default function EntriesScreen() {
     try {
       const transactions = buildDemoPurchases(state.categories);
       dispatch({ type: 'LOAD_DEMO_TRANSACTIONS', transactions });
+      setDemoMessage('Demo loaded with eight pet-care purchases in Other last month for the monthly review.');
     } catch (cause) {
       setDemoMessage(cause instanceof Error ? cause.message : 'Could not load sample purchases.');
     }
